@@ -42,7 +42,7 @@ export const products: Product[] = [
     ],
     badge: 'ফ্রি ডেলিভারি',
     enabled: true,
-    variants: ['হোয়াইট (White)', 'ব্লু (Blue)', 'পিঙ্ক (Pink)'],
+    variants: ['সাদা', 'নীল', 'গোলাপী'],
   },
   {
     id: 'tynor-heel-cushion',
@@ -74,7 +74,7 @@ export const products: Product[] = [
   {
     id: 'ring-cushion',
     name: 'Ring Cushion',
-    shortName: 'Ring Cushion (মেডিকেল রিং কুশন)',
+    shortName: 'Ring Cushion (রিং কুশন)',
     price: 499,
     compareAt: 950,
     category: 'সিটিং সাপোর্ট',
@@ -125,6 +125,9 @@ export const products: Product[] = [
 ]
 
 export const SITZ_BATH_COLOR_IMAGES: Record<string, string> = {
+  সাদা: '/images/SITZ BATH/sitz bath (7).webp',
+  নীল: '/images/SITZ BATH/sitz bath (5).webp',
+  গোলাপী: '/images/SITZ BATH/sitz bath (6).webp',
   'হোয়াইট (White)': '/images/SITZ BATH/sitz bath (7).webp',
   'ব্লু (Blue)': '/images/SITZ BATH/sitz bath (5).webp',
   'পিঙ্ক (Pink)': '/images/SITZ BATH/sitz bath (6).webp',
