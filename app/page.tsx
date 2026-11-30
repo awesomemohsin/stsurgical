@@ -1,0 +1,1273 @@
+'use client'
+
+import Image from 'next/image'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  HeartHandshake,
+  MessageCircle,
+  Minus,
+  PhoneCall,
+  Plus,
+  ShieldCheck,
+  ShoppingCart,
+  Truck,
+  X,
+} from 'lucide-react'
+import { DELIVERY_CHARGES, formatTaka, products, toBengaliNumber } from '@/lib/products'
+import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils'
+import recentOrders from '@/lib/recent-orders.json'
+
+type CartLine = { productId: string; quantity: number; variant: string }
+
+function ProductImageSlider({
+  images,
+  alt,
+  badge,
+}: {
+  images: string[]
+  alt: string
+  badge?: string
+}) {
+  const [currentIndex, setCurrentIndex] = useState(0)
+
+  useEffect(() => {
+    if (!images || images.length <= 1) return
+    const timer = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % images.length)
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [images])
+
+  const prevImage = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length)
+  }
+
+  const nextImage = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setCurrentIndex((prev) => (prev + 1) % images.length)
+  }
+
+  return (
+    <div className="product-slider-container">
+      <div className="product-slider-wrapper">
+        {images.map((src, idx) => (
+          <div
+            key={src}
+            className={`slider-slide ${idx === currentIndex ? 'active' : ''}`}
+          >
+            <Image
+              src={src}
+              alt={`${alt} - ছবি ${toBengaliNumber(idx + 1)}`}
+              fill
+              priority={idx === 0}
+              sizes="(max-width: 768px) 50vw, 380px"
+              className="slider-image"
+            />
+          </div>
+        ))}
+        {badge && <span className="slider-badge">{badge}</span>}
+      </div>
+
+      {images.length > 1 && (
+        <>
+          <button
+            type="button"
+            className="slider-arrow slider-arrow-left"
+            onClick={prevImage}
+            aria-label="আগের ছবি"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            type="button"
+            className="slider-arrow slider-arrow-right"
+            onClick={nextImage}
+            aria-label="পরের ছবি"
+          >
+            <ChevronRight size={16} />
+          </button>
+
+          <div className="slider-dots">
+            {images.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className={`slider-dot ${idx === currentIndex ? 'active' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setCurrentIndex(idx)
+                }}
+                aria-label={`ছবি ${toBengaliNumber(idx + 1)}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function NavbarOrderTicker({ onOrderClick }: { onOrderClick: (productId?: string) => void }) {
+  const [index, setIndex] = useState(0)
+  const [fade, setFade] = useState(true)
+
+  useEffect(() => {
+    // Start from a randomized index so page reloads don't start at the same order!
+    const randomIndex = Math.floor(Math.random() * recentOrders.length)
+    setIndex(randomIndex)
+
+    const timer = setInterval(() => {
+      setFade(false)
+      setTimeout(() => {
+        setIndex((prev) => (prev + 1) % recentOrders.length)
+        setFade(true)
+      }, 250)
+    }, 4500)
+
+    return () => clearInterval(timer)
+  }, [])
+
+  const current = recentOrders[index]
+  if (!current) return null
+
+  return (
+    <div
+      className="navbar-live-ticker"
+      onClick={() => onOrderClick(current.productId)}
+      role="button"
+      tabIndex={0}
+      aria-label="সাম্প্রতিক অর্ডার দেখুন"
+    >
+      <div className="page-container ticker-inner">
+        <div className="ticker-badge">
+          <span className="live-dot-pulse" />
+          <span>লাইভ অর্ডার</span>
+        </div>
+        <div className={`ticker-message ${fade ? 'fade-in' : 'fade-out'}`}>
+          <span className="ticker-name">{current.name}</span>
+          <span className="ticker-loc">({current.location})</span>
+          <span className="ticker-time">মাত্র {toBengaliNumber(current.minutesAgo)} মিনিট আগে</span>
+          <span className="ticker-prod">{current.productName}</span>
+          <span className="ticker-action-tag">অর্ডার করেছেন</span>
+        </div>
+        <span className="ticker-cta-link">
+          অর্ডার করুন <ArrowRight size={13} />
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function FloatingSocialProofToaster({ onOrderClick }: { onOrderClick: (productId?: string) => void }) {
+  const [index, setIndex] = useState(0)
+  const [visible, setVisible] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+
+  useEffect(() => {
+    // Start at random offset different from ticker
+    const randomStart = Math.floor(Math.random() * recentOrders.length)
+    setIndex(randomStart)
+
+    let hideTimeout: NodeJS.Timeout
+    const interval = setInterval(() => {
+      if (dismissed) return
+      setIndex((prev) => (prev + 1) % recentOrders.length)
+      setVisible(true)
+
+      hideTimeout = setTimeout(() => {
+        setVisible(false)
+      }, 4500)
+    }, 10000)
+
+    // Initial popup after 2.5s
+    const initialTimer = setTimeout(() => {
+      if (!dismissed) setVisible(true)
+      hideTimeout = setTimeout(() => {
+        setVisible(false)
+      }, 4500)
+    }, 2500)
+
+    return () => {
+      clearInterval(interval)
+      clearTimeout(hideTimeout)
+      clearTimeout(initialTimer)
+    }
+  }, [dismissed])
+
+  if (dismissed) return null
+  const current = recentOrders[index]
+  if (!current) return null
+
+  return (
+    <aside
+      className={`floating-proof-toast ${visible ? 'show' : 'hide'}`}
+      onClick={() => onOrderClick(current.productId)}
+      role="status"
+      aria-live="polite"
+    >
+      <div className="toast-img-box">
+        <Image src={current.productImage} alt="" fill sizes="44px" className="object-contain" />
+      </div>
+      <div className="toast-content">
+        <div className="toast-user">
+          <strong>{current.name}</strong>
+          <small>({current.location})</small>
+        </div>
+        <p className="toast-text">
+          {current.productName} <span>অর্ডার করেছেন</span>
+        </p>
+        <span className="toast-time">
+          <Clock size={11} /> {toBengaliNumber(current.minutesAgo)} মিনিট আগে • ক্যাশ অন ডেলিভারি
+        </span>
+      </div>
+      <button
+        type="button"
+        className="toast-close-btn"
+        onClick={(e) => {
+          e.stopPropagation()
+          setVisible(false)
+          setDismissed(true)
+        }}
+        aria-label="বিজ্ঞপ্তি বন্ধ করুন"
+      >
+        <X size={14} />
+      </button>
+    </aside>
+  )
+}
+
+function ProductDetailsModal({
+  product,
+  onClose,
+  onOrder,
+}: {
+  product: Product | null
+  onClose: () => void
+  onOrder: (productId: string) => void
+}) {
+  const [selectedImage, setSelectedImage] = useState<string>('')
+
+  useEffect(() => {
+    if (product) {
+      setSelectedImage(product.images[0] || product.image)
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = 'unset'
+    }
+    return () => {
+      document.body.style.overflow = 'unset'
+    }
+  }, [product])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
+  if (!product) return null
+
+  const savings = product.compareAt ? product.compareAt - product.price : 0
+
+  return (
+    <div
+      className="product-modal-backdrop"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        className="product-modal-wrapper"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="modal-outside-close-btn"
+          onClick={onClose}
+          aria-label="মোডাল বন্ধ করুন"
+        >
+          <X size={20} />
+        </button>
+
+        <div
+          className="product-modal-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-product-title"
+        >
+          <div className="modal-body-grid">
+            {/* Gallery Column */}
+            <div className="modal-gallery-col">
+              <div className="modal-main-image-wrap">
+                <Image
+                  src={selectedImage || product.image}
+                  alt={product.shortName}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 420px"
+                  className="modal-main-img"
+                  priority
+                />
+                {product.badge && <span className="modal-badge">{product.badge}</span>}
+              </div>
+
+              {product.images.length > 1 && (
+                <div className="modal-thumbnails-row">
+                  {product.images.map((imgSrc, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={`modal-thumb-btn ${selectedImage === imgSrc ? 'active' : ''}`}
+                      onClick={() => setSelectedImage(imgSrc)}
+                      aria-label={`ছবি ${toBengaliNumber(idx + 1)}`}
+                    >
+                      <Image
+                        src={imgSrc}
+                        alt=""
+                        fill
+                        sizes="52px"
+                        className="object-contain"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Details Column */}
+            <div className="modal-details-col">
+              <span className="modal-category-tag">{product.category}</span>
+              <h2 id="modal-product-title" className="modal-product-title">
+                {product.shortName}
+              </h2>
+              <p className="modal-product-desc">{product.description}</p>
+
+              {/* Pricing Box */}
+              <div className="modal-pricing-box">
+                <div className="modal-prices">
+                  {product.compareAt && (
+                    <div className="modal-prev-price">
+                      <span>পূর্বের মূল্য:</span>
+                      <del>{formatTaka(product.compareAt)}</del>
+                    </div>
+                  )}
+                  <div className="modal-current-price">
+                    <span>অফার মূল্য:</span>
+                    <strong>{formatTaka(product.price)}</strong>
+                  </div>
+                </div>
+                {savings > 0 && (
+                  <span className="modal-savings-pill">
+                    {formatTaka(savings)} সাশ্রয়!
+                  </span>
+                )}
+              </div>
+
+              {/* Complete Features */}
+              <div className="modal-features-wrap">
+                <h4 className="modal-features-heading">পণ্যের বিস্তারিত উপকারিতা ও বৈশিষ্ট্য:</h4>
+                <ul className="modal-features-list">
+                  {product.features.map((feat, fIdx) => (
+                    <li key={fIdx}>
+                      <Check size={16} className="modal-check-icon" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Delivery Reassurance */}
+              <div className="modal-delivery-note">
+                <Truck size={17} />
+                <span>
+                  ঢাকার ভেতরে ডেলিভারি ৮০ টাকা, ঢাকার বাইরে ১৩০ টাকা • ক্যাশ অন ডেলিভারি
+                </span>
+              </div>
+
+              {/* Instant Order Button */}
+              <button
+                type="button"
+                className="modal-order-btn"
+                onClick={() => {
+                  onClose()
+                  onOrder(product.id)
+                }}
+              >
+                <span>👉 এখনই অর্ডার করুন (ক্যাশ অন ডেলিভারি)</span>
+                <ArrowRight size={18} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+type CompletedOrder = {
+  orderId: string
+  customerName: string
+  phone: string
+  items: { name: string; quantity: number; unitPrice: number }[]
+  total: number
+  deliveryCharge: number
+}
+
+function OrderSuccessModal({
+  order,
+  onClose,
+}: {
+  order: CompletedOrder | null
+  onClose: () => void
+}) {
+  useEffect(() => {
+    if (order) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = 'unset'
+    }
+    return () => {
+      document.body.style.overflow = 'unset'
+    }
+  }, [order])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
+  if (!order) return null
+
+  return (
+    <div className="product-modal-backdrop" onClick={onClose} role="presentation">
+      <div
+        className="product-modal-wrapper order-success-wrapper"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="modal-outside-close-btn"
+          onClick={onClose}
+          aria-label="মোডাল বন্ধ করুন"
+        >
+          <X size={20} />
+        </button>
+
+        <div className="order-success-dialog">
+          <div className="success-icon-wrap">
+            <div className="success-icon-circle">
+              <Check size={38} strokeWidth={3} />
+            </div>
+          </div>
+
+          <h2 className="success-heading">আলহামদুলিল্লাহ! আপনার অর্ডারটি সফল হয়েছে 🎉</h2>
+          <p className="success-subtext">
+            ধন্যবাদ আমাদের সাথে থাকার জন্য। খুব শীঘ্রই আমাদের প্রতিনিধি কল করে আপনার অর্ডারটি নিশ্চিত করবেন।
+          </p>
+
+          <div className="success-order-box">
+            <div className="success-box-header">
+              <span>অর্ডার নম্বর:</span>
+              <strong className="order-id-badge">{order.orderId}</strong>
+            </div>
+
+            <div className="success-items-list">
+              {order.items.map((item, idx) => (
+                <div key={idx} className="success-item-row">
+                  <span className="success-item-name">
+                    {item.name} × {toBengaliNumber(item.quantity)}
+                  </span>
+                  <strong className="success-item-val">{formatTaka(item.unitPrice * item.quantity)}</strong>
+                </div>
+              ))}
+              <div className="success-item-row success-delivery-row">
+                <span>ডেলিভারি চার্জ:</span>
+                <span>{formatTaka(order.deliveryCharge)}</span>
+              </div>
+              <div className="success-item-row success-total-row">
+                <span>সর্বমোট প্রদেয় টাকা:</span>
+                <strong>{formatTaka(order.total)}</strong>
+              </div>
+            </div>
+
+            <div className="success-meta-info">
+              <p><strong>কাস্টমার:</strong> {order.customerName}</p>
+              <p><strong>মোবাইল:</strong> {order.phone}</p>
+              <p><strong>পেমেন্ট পদ্ধতি:</strong> ক্যাশ অন ডেলিভারি (পণ্য হাতে পেয়ে পেমেন্ট)</p>
+            </div>
+          </div>
+
+          <div className="success-actions-row">
+            <a href="tel:01531958663" className="success-call-btn">
+              <PhoneCall size={16} />
+              <span>জরুরি কল: 01531958663</span>
+            </a>
+            <a
+              href={`https://wa.me/8801531958663?text=আমার%20অর্ডার%20নম্বর%20${order.orderId}।%20আমি%20অর্ডারটি%20নিশ্চিত%20করতে%20চাই`}
+              target="_blank"
+              rel="noreferrer"
+              className="success-wa-btn"
+            >
+              <MessageCircle size={16} />
+              <span>WhatsApp</span>
+            </a>
+          </div>
+
+          <button
+            type="button"
+            className="success-dismiss-btn"
+            onClick={onClose}
+          >
+            <span>ঠিক আছে, ধন্যবাদ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function Home() {
+  const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(null)
+  const [completedOrder, setCompletedOrder] = useState<CompletedOrder | null>(null)
+  const [cart, setCart] = useState<CartLine[]>([
+    { productId: products[0].id, quantity: 1, variant: 'স্ট্যান্ডার্ড' },
+  ])
+  const [area, setArea] = useState<'insideDhaka' | 'outsideDhaka'>('insideDhaka')
+  const [submitting, setSubmitting] = useState(false)
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [orderId, setOrderId] = useState('')
+
+  const subtotal = useMemo(
+    () =>
+      cart.reduce((sum, line) => {
+        const p = products.find((item) => item.id === line.productId)
+        return sum + (p ? p.price * line.quantity : 0)
+      }, 0),
+    [cart],
+  )
+
+  const delivery = subtotal > 0 ? DELIVERY_CHARGES[area] : 0
+  const total = subtotal + delivery
+  const totalItemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
+
+  const scrollToCheckout = () => {
+    const checkoutEl = document.getElementById('order-form')
+    if (checkoutEl) {
+      checkoutEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const selectSingleProduct = (productId: string) => {
+    setCart([{ productId, quantity: 1, variant: 'স্ট্যান্ডার্ড' }])
+    scrollToCheckout()
+  }
+
+  const toggleProductInCart = (productId: string) => {
+    setCart((current) => {
+      const exists = current.some((item) => item.productId === productId)
+      if (exists) {
+        if (current.length === 1) return current
+        return current.filter((item) => item.productId !== productId)
+      }
+      return [...current, { productId, quantity: 1, variant: 'স্ট্যান্ডার্ড' }]
+    })
+  }
+
+  const updateQuantity = (productId: string, direction: -1 | 1) => {
+    setCart((current) =>
+      current.flatMap((line) => {
+        if (line.productId !== productId) return [line]
+        const nextQty = line.quantity + direction
+        if (nextQty <= 0) {
+          if (current.length === 1) return [line]
+          return []
+        }
+        return [{ ...line, quantity: nextQty }]
+      }),
+    )
+  }
+
+  async function handleOrderSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!cart.length) {
+      setNotice({ type: 'error', text: 'অনুগ্রহ করে অন্তত একটি পণ্য নির্বাচন করুন।' })
+      return
+    }
+
+    setSubmitting(true)
+    setNotice(null)
+    const formElement = event.currentTarget
+    const formData = new FormData(formElement)
+    const rawPhone = String(formData.get('phone') || '').trim()
+
+    if (!isValidBdPhone(rawPhone)) {
+      setSubmitting(false)
+      setNotice({
+        type: 'error',
+        text: 'অনুগ্রহ করে সঠিক বাংলাদেশী মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX অথবা +8801XXXXXXXXX)।',
+      })
+      return
+    }
+
+    const generatedId = `ST-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+
+    const orderPayload = {
+      orderId: generatedId,
+      customer: {
+        name: formData.get('name'),
+        phone: normalizeBdPhone(rawPhone),
+        address: formData.get('address'),
+        area: area === 'insideDhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে',
+      },
+      items: cart.map((line) => {
+        const prod = products.find((p) => p.id === line.productId)!
+        return {
+          productId: prod.id,
+          name: prod.name,
+          variant: line.variant,
+          quantity: line.quantity,
+          unitPrice: prod.price,
+        }
+      }),
+      subtotal,
+      deliveryCharge: delivery,
+      total,
+      paymentMethod: 'ক্যাশ অন ডেলিভারি',
+    }
+
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': generatedId,
+        },
+        body: JSON.stringify(orderPayload),
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        throw new Error(result.error || 'অর্ডারটি গ্রহণ করা সম্ভব হয়নি। আবার চেষ্টা করুন।')
+      }
+      setOrderId(generatedId)
+      setCompletedOrder({
+        orderId: generatedId,
+        customerName: String(formData.get('name') || '').trim(),
+        phone: normalizeBdPhone(rawPhone),
+        items: cart.map((line) => {
+          const prod = products.find((p) => p.id === line.productId)!
+          return {
+            name: prod.shortName || prod.name,
+            quantity: line.quantity,
+            unitPrice: prod.price,
+          }
+        }),
+        total,
+        deliveryCharge: delivery,
+      })
+      setNotice(null)
+      formElement.reset()
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'অর্ডার প্রক্রিয়া সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন বা সরাসরি কল করুন।',
+      })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <main className="landing-root">
+      {/* Top Banner - Responsive Compact Header Bar */}
+      <div className="top-banner">
+        <div className="page-container top-banner-content">
+          <div className="banner-left">
+            <span className="banner-pulse" />
+            <span className="banner-text">
+              সারা দেশে ক্যাশ অন ডেলিভারি | অগ্রিম টাকা নেই | পণ্য দেখে পেমেন্ট
+            </span>
+          </div>
+          <div className="banner-links">
+            <a href="tel:01531958663" className="banner-tel">
+              <PhoneCall size={13} /> 01531958663
+            </a>
+            <span className="banner-sep">•</span>
+            <a
+              href="https://wa.me/8801531958663"
+              target="_blank"
+              rel="noreferrer"
+              className="banner-wa"
+            >
+              <MessageCircle size={13} /> WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Header */}
+      <header className="main-header">
+        <div className="page-container header-inner">
+          <div className="logo-group">
+            <a href="#home" className="header-brand-logo-link" aria-label="ST Surgical হোম">
+              <Image
+                src="/logo.png"
+                alt="ST Surgical"
+                width={170}
+                height={52}
+                className="header-brand-logo"
+                priority
+              />
+            </a>
+          </div>
+
+          <div className="header-actions">
+            <a href="tel:01531958663" className="header-call-btn">
+              <PhoneCall size={16} />
+              <span>01531958663</span>
+            </a>
+            <button
+              type="button"
+              className="header-cart-btn"
+              onClick={scrollToCheckout}
+            >
+              <ShoppingCart size={17} />
+              <span className="cart-text">অর্ডার ফর্ম</span>
+              {totalItemCount > 0 && (
+                <span className="cart-count">{toBengaliNumber(totalItemCount)}</span>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Live Recent Order Ticker Headline below Navbar */}
+      <NavbarOrderTicker onOrderClick={selectSingleProduct} />
+
+      {/* Hero Headline - Compact & Focused on Mobile */}
+      <section className="hero-callout">
+        <div className="page-container hero-container">
+          <div className="urgent-badge">
+            <Clock size={15} />
+            <span>সীমিত সময়ের স্পেশাল ডিসকাউন্ট</span>
+          </div>
+          <h1 className="hero-headline">
+            ব্যথামুক্ত ও সুস্থ জীবনের জন্য <br className="hidden sm:inline" />
+            <span className="hero-highlight">১০০% অরিজিনাল মেডিকেল স্বাস্থ্যপণ্য</span>
+          </h1>
+          <p className="hero-subtext">
+            ডাক্তার কর্তৃক সুপারিশকৃত প্রিমিয়াম সার্জিক্যাল সাপোর্ট ও স্বাস্থ্যপণ্য। ঘরে বসেই অর্ডার করুন, পণ্য দেখে মূল্য পরিশোধ করুন।
+          </p>
+          <div className="hero-cta-wrap">
+            <button
+              type="button"
+              className="big-cta-btn"
+              onClick={scrollToCheckout}
+            >
+              <span>পণ্যসমূহ দেখুন ও অর্ডার করুন</span>
+              <ArrowDown size={18} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 2 PRODUCTS IN SAME ROW (DESKTOP & MOBILE) */}
+      <section className="products-showcase-section" id="products">
+        <div className="page-container">
+          <div className="section-title-wrap">
+            <h2 className="section-main-title">আমাদের প্রয়োজনীয় পণ্যসমূহ</h2>
+            <p className="section-subtitle">
+              যে পণ্যটি প্রয়োজন, সেটির নিচে “অর্ডার করুন” বাটনে চাপুন
+            </p>
+          </div>
+
+          <div className="product-grid-two-cols">
+            {products.map((product) => {
+              const savings = product.compareAt ? product.compareAt - product.price : 0
+              return (
+                <article
+                  key={product.id}
+                  className="grid-product-card"
+                  onClick={() => setActiveModalProduct(product)}
+                >
+                  {/* Auto-sliding Image */}
+                  <div className="grid-card-media">
+                    <ProductImageSlider
+                      images={product.images}
+                      alt={product.shortName}
+                      badge={product.badge}
+                    />
+                  </div>
+
+                  {/* Card Content */}
+                  <div className="grid-card-body">
+                    <span className="grid-card-category">{product.category}</span>
+                    <h3 className="grid-card-title">
+                      {product.shortName}
+                    </h3>
+                    <p className="grid-card-desc">{product.description}</p>
+
+                    {/* Features list */}
+                    <ul className="grid-card-features">
+                      {product.features.slice(0, 2).map((feat, fIdx) => (
+                        <li key={fIdx}>
+                          <Check size={14} className="feature-check" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Pricing with Bengali numbers */}
+                    <div className="grid-card-pricing">
+                      {product.compareAt && (
+                        <div className="pricing-prev">
+                          <span>পূর্বের মূল্য:</span>
+                          <del>{formatTaka(product.compareAt)}</del>
+                        </div>
+                      )}
+                      <div className="pricing-offer">
+                        <span>অফার মূল্য:</span>
+                        <strong>{formatTaka(product.price)}</strong>
+                      </div>
+                      {savings > 0 && (
+                        <span className="pricing-save">
+                          {formatTaka(savings)} ছাড়
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Action Buttons: View Details (Desktop) & Order */}
+                    <div className="grid-card-actions">
+                      <button
+                        type="button"
+                        className="grid-card-view-btn desktop-only-view-btn"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setActiveModalProduct(product)
+                        }}
+                        title="পণ্যের বিস্তারিত দেখুন"
+                      >
+                        <Eye size={14} />
+                        <span>বিস্তারিত</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="grid-card-order-btn"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          selectSingleProduct(product.id)
+                        }}
+                      >
+                        <span>👉 অর্ডার করুন</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Trust & Guarantee Banner */}
+      <section className="guarantee-section">
+        <div className="page-container">
+          <div className="guarantee-grid">
+            <div className="guarantee-item">
+              <Truck size={28} />
+              <div>
+                <h4>সারা দেশে হোম ডেলিভারি</h4>
+                <p>ঢাকা ও ঢাকার বাইরে দ্রুততম সময়ে সরাসরি আপনার দরজায় পণ্য পৌঁছে দেওয়া হয়।</p>
+              </div>
+            </div>
+            <div className="guarantee-item">
+              <ShieldCheck size={28} />
+              <div>
+                <h4>ক্যাশ অন ডেলিভারি</h4>
+                <p>কোনো অগ্রিম টাকা দিতে হবে না। পণ্য হাতে পেয়ে চেক করে মূল্য পরিশোধ করুন।</p>
+              </div>
+            </div>
+            <div className="guarantee-item">
+              <HeartHandshake size={28} />
+              <div>
+                <h4>১০০% অরিজিনাল কোয়ালিটি</h4>
+                <p>চিকিৎসক অনুমোদিত ও প্রিমিয়াম গ্রেডের স্বাস্থ্য ও সার্জিক্যাল প্রোডাক্ট।</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ORDER FORM: LEFT = CUSTOMER DETAILS, RIGHT = PRODUCTS & ORDER SUMMARY */}
+      <section className="order-form-section" id="order-form">
+        <div className="page-container">
+          <div className="form-wrapper-card">
+            <div className="form-wrapper-header">
+              <h2 className="form-main-heading">অর্ডার কনফার্ম করতে নিচের ফর্মটি পূরণ করুন</h2>
+              <p className="form-main-sub">
+                কোনো অগ্রিম টাকা দিতে হবে না, পণ্য হাতে পেয়ে মূল্য পরিশোধ করবেন
+              </p>
+            </div>
+
+            <form onSubmit={handleOrderSubmit} className="order-split-form">
+              <div className="order-form-grid">
+                {/* LEFT SIDE: CUSTOMER DETAILS */}
+                <div className="order-col-left">
+                  <div className="col-section-title">
+                    <span className="step-num">{toBengaliNumber(1)}</span>
+                    <h3>ডেলিভারি তথ্য দিন</h3>
+                  </div>
+
+                  <div className="form-fields-stack">
+                    <div className="form-field">
+                      <label htmlFor="name">
+                        আপনার সম্পূর্ণ নাম <span className="req">*</span>
+                      </label>
+                      <input
+                        id="name"
+                        name="name"
+                        type="text"
+                        required
+                        minLength={2}
+                        placeholder="আপনার নাম লিখুন"
+                        autoComplete="name"
+                        className="custom-input"
+                      />
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="phone">
+                        মোবাইল নম্বর <span className="req">*</span>
+                      </label>
+                      <input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        required
+                        inputMode="tel"
+                        pattern="^(?:\+?880|0|০|\+৮৮০)?1[3-9\u09E9-\u09EF][0-9\u09E6-\u09EF\s-]{8,12}$"
+                        placeholder="যেমন: 01XXXXXXXXX অথবা +8801XXXXXXXXX"
+                        autoComplete="tel"
+                        className="custom-input"
+                      />
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="address">
+                        সম্পূর্ণ ঠিকানা (বাসা/রোড, এলাকা, থানা ও জেলা) <span className="req">*</span>
+                      </label>
+                      <textarea
+                        id="address"
+                        name="address"
+                        required
+                        minLength={8}
+                        rows={2}
+                        placeholder="সম্পূর্ণ ঠিকানা লিখুন"
+                        autoComplete="street-address"
+                        className="custom-input"
+                      />
+                    </div>
+
+                    {/* Delivery Charge Selection: insideDhaka = 80, outsideDhaka = 130 */}
+                    <div className="form-field">
+                      <label className="delivery-section-label">
+                        ডেলিভারি এলাকা নির্বাচন করুন <span className="req">*</span>
+                      </label>
+                      <div className="delivery-options-grid">
+                        <label
+                          className={`delivery-option-box ${area === 'insideDhaka' ? 'selected' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name="area_select"
+                            checked={area === 'insideDhaka'}
+                            onChange={() => setArea('insideDhaka')}
+                          />
+                          <div className="delivery-text">
+                            <strong>ঢাকার ভেতরে</strong>
+                            <span>{formatTaka(DELIVERY_CHARGES.insideDhaka)}</span>
+                          </div>
+                        </label>
+
+                        <label
+                          className={`delivery-option-box ${area === 'outsideDhaka' ? 'selected' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name="area_select"
+                            checked={area === 'outsideDhaka'}
+                            onChange={() => setArea('outsideDhaka')}
+                          />
+                          <div className="delivery-text">
+                            <strong>ঢাকার বাইরে</strong>
+                            <span>{formatTaka(DELIVERY_CHARGES.outsideDhaka)}</span>
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="cod-banner-box">
+                      <ShieldCheck size={18} />
+                      <div>
+                        <strong>ক্যাশ অন ডেলিভারি (Cash on Delivery)</strong>
+                        <p>পণ্য হাতে পেয়ে চেক করে মূল্য পরিশোধ করুন</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* RIGHT SIDE: PRODUCTS & ORDER SUMMARY */}
+                <div className="order-col-right">
+                  <div className="col-section-title">
+                    <span className="step-num">{toBengaliNumber(2)}</span>
+                    <h3>পণ্য নির্বাচন করুন</h3>
+                  </div>
+
+                  {/* Product Cards in Order Form */}
+                  <div className="order-products-stack">
+                    {products.map((prod) => {
+                      const cartItem = cart.find((item) => item.productId === prod.id)
+                      const isSelected = !!cartItem
+                      return (
+                        <div
+                          key={prod.id}
+                          className={`checkout-product-card ${isSelected ? 'active' : ''}`}
+                          onClick={() => toggleProductInCart(prod.id)}
+                        >
+                          <div className="card-radio-indicator">
+                            <span className={`circle-indicator ${isSelected ? 'checked' : ''}`}>
+                              {isSelected && <span className="circle-dot" />}
+                            </span>
+                          </div>
+
+                          <div className="card-image-box">
+                            <Image
+                              src={prod.image}
+                              alt={prod.shortName}
+                              fill
+                              sizes="50px"
+                              className="object-contain"
+                            />
+                          </div>
+
+                          <div className="card-meta">
+                            <strong className="card-name">{prod.shortName}</strong>
+                            <div className="card-bottom-row">
+                              <div className="card-prices">
+                                {prod.compareAt && <del>{formatTaka(prod.compareAt)}</del>}
+                                <span className="card-offer-price">{formatTaka(prod.price)}</span>
+                              </div>
+                              {isSelected && (
+                                <div
+                                  className="card-qty-stepper"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQuantity(prod.id, -1)}
+                                    aria-label="কমান"
+                                  >
+                                    <Minus size={13} />
+                                  </button>
+                                  <span>{toBengaliNumber(cartItem.quantity)}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQuantity(prod.id, 1)}
+                                    aria-label="বাড়ান"
+                                  >
+                                    <Plus size={13} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {/* ORDER SUMMARY (RIGHT SIDE OF DESKTOP) */}
+                  <div className="order-summary-card">
+                    <h4 className="summary-card-heading">অর্ডার সামারি</h4>
+                    <div className="summary-list">
+                      {cart.map((line) => {
+                        const prod = products.find((p) => p.id === line.productId)
+                        if (!prod) return null
+                        return (
+                          <div key={line.productId} className="summary-item-line">
+                            <div className="summary-item-title">
+                              <span>{prod.shortName}</span>
+                              <small>x {toBengaliNumber(line.quantity)}</small>
+                            </div>
+                            <strong className="summary-item-price">
+                              {formatTaka(prod.price * line.quantity)}
+                            </strong>
+                          </div>
+                        )
+                      })}
+
+                      <div className="summary-calc-row">
+                        <span>সাবটোটাল</span>
+                        <strong>{formatTaka(subtotal)}</strong>
+                      </div>
+
+                      <div className="summary-calc-row">
+                        <span>ডেলিভারি চার্জ</span>
+                        <strong>{formatTaka(delivery)}</strong>
+                      </div>
+
+                      <div className="summary-calc-row summary-grand-total">
+                        <span>সর্বমোট প্রদেয় টাকা</span>
+                        <strong className="grand-taka">{formatTaka(total)}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Status Notice */}
+                  {notice && (
+                    <div className={`form-notice-box ${notice.type}`} role="alert">
+                      <div className="notice-content">
+                        {notice.type === 'success' && <Check size={20} className="notice-icon" />}
+                        <div>
+                          <p className="notice-msg">{notice.text}</p>
+                          {orderId && (
+                            <p className="notice-id">
+                              অর্ডার নম্বর: <strong>{orderId}</strong>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setNotice(null)}
+                        className="notice-close-btn"
+                        aria-label="বন্ধ করুন"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Big Submit Button */}
+                  <button
+                    type="submit"
+                    disabled={submitting || !cart.length}
+                    className="submit-order-button"
+                  >
+                    {submitting ? (
+                      <span>অর্ডার প্রসেস হচ্ছে...</span>
+                    ) : (
+                      <>
+                        <span>অর্ডার কনফার্ম করতে এখানে ক্লিক করুন</span>
+                        <ArrowRight size={20} />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {/* Direct Phone / WhatsApp Ordering Assistance */}
+            <div className="direct-assistance-footer">
+              <p className="assistance-txt">সরাসরি ফোনে বা WhatsApp-এ কথা বলে অর্ডার করতে চান?</p>
+              <div className="assistance-btns">
+                <a href="tel:01531958663" className="assist-call-btn">
+                  <PhoneCall size={15} />
+                  <span>কল: 01531958663</span>
+                </a>
+                <a
+                  href="https://wa.me/8801531958663?text=আমি%20ST%20Surgical%20থেকে%20পণ্য%20অর্ডার%20করতে%20চাই"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="assist-wa-btn"
+                >
+                  <MessageCircle size={15} />
+                  <span>WhatsApp-এ মেসেজ</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="site-footer">
+        <div className="page-container footer-content">
+          <div className="footer-brand-box">
+            <div className="logo-group">
+              <div className="logo-img-wrap footer-logo-wrap">
+                <Image
+                  src="/logo.png"
+                  alt="ST Surgical"
+                  width={36}
+                  height={36}
+                  className="brand-logo-img"
+                />
+              </div>
+              <span className="logo-title">ST SURGICAL</span>
+            </div>
+            <p className="footer-tagline">
+              উন্নতমানের স্বাস্থ্যসেবা ও অর্থোপেডিক-সার্জিক্যাল পণ্যে আপনার বিশ্বস্ত প্রতিষ্ঠান।
+            </p>
+          </div>
+          <div className="footer-contact-box">
+            <strong>জরুরি যোগাযোগ</strong>
+            <p>হটলাইন: 01531958663</p>
+            <p>WhatsApp: 01531958663</p>
+            <p>সারা বাংলাদেশে হোম ডেলিভারি</p>
+          </div>
+        </div>
+        <div className="footer-bottom-bar">
+          <p>© {toBengaliNumber(new Date().getFullYear())} ST Surgical. All rights reserved.</p>
+        </div>
+      </footer>
+
+      {/* Product Details Modal */}
+      <ProductDetailsModal
+        product={activeModalProduct}
+        onClose={() => setActiveModalProduct(null)}
+        onOrder={selectSingleProduct}
+      />
+
+      {/* Order Success Completion Modal */}
+      <OrderSuccessModal
+        order={completedOrder}
+        onClose={() => setCompletedOrder(null)}
+      />
+
+      {/* Subtle Floating Social Proof Toaster (Bottom-Left) */}
+      <FloatingSocialProofToaster onOrderClick={selectSingleProduct} />
+
+      {/* Mobile Sticky Bar */}
+      {totalItemCount > 0 && (
+        <div className="mobile-sticky-checkout-bar">
+          <div className="mobile-bar-info">
+            <span className="mobile-bar-count">
+              {toBengaliNumber(totalItemCount)}টি পণ্য নির্বাচিত
+            </span>
+            <strong className="mobile-bar-total">{formatTaka(total)}</strong>
+          </div>
+          <button
+            type="button"
+            className="mobile-bar-btn"
+            onClick={scrollToCheckout}
+          >
+            <span>অর্ডার করুন</span>
+            <ArrowRight size={16} />
+          </button>
+        </div>
+      )}
+    </main>
+  )
+}
