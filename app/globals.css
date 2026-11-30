@@ -1200,6 +1200,202 @@
   box-shadow: 0 6px 18px rgba(7, 88, 184, 0.38);
 }
 
+/* Zoomable image wrap in modal */
+.zoomable-image-wrap {
+  cursor: zoom-in;
+  transition: transform 0.2s ease;
+}
+
+.zoomable-image-wrap:hover {
+  border-color: #0758b8;
+}
+
+.modal-zoom-hint {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 2;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+  transition: background 0.2s;
+}
+
+.zoomable-image-wrap:hover .modal-zoom-hint {
+  background: #0758b8;
+}
+
+/* Variant selection in modal */
+.modal-variant-section {
+  background: #f8fbfe;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.modal-variant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+
+.modal-variant-title {
+  font-size: 13px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.modal-variant-selected {
+  font-size: 13.5px;
+  color: #0758b8;
+  font-weight: 800;
+}
+
+.modal-variant-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.modal-variant-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.modal-variant-pill:hover {
+  border-color: #0758b8;
+  color: #0758b8;
+  background: #f0f7ff;
+}
+
+.modal-variant-pill.active {
+  border-color: #0758b8;
+  background: #0758b8;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(7, 88, 184, 0.25);
+}
+
+.modal-variant-pill.active .variant-dot-white {
+  border-color: #ffffff;
+}
+
+/* Variant Dots */
+.variant-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.variant-dot-blue {
+  background: #0284c7;
+}
+
+.variant-dot-pink {
+  background: #ec4899;
+}
+
+.variant-dot-white {
+  background: #ffffff;
+  border: 1.5px solid #94a3b8;
+}
+
+.variant-dot-default {
+  background: #64748b;
+}
+
+/* High-res Image Lightbox Overlay */
+.image-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(10, 18, 30, 0.92);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  cursor: zoom-out;
+  animation: lightboxFadeIn 0.2s ease-out;
+}
+
+@keyframes lightboxFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.lightbox-close-btn {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  z-index: 10;
+}
+
+.lightbox-close-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  transform: scale(1.08);
+}
+
+.lightbox-image-container {
+  position: relative;
+  width: min(850px, 92vw);
+  height: min(600px, 78vh);
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+
+.lightbox-img {
+  object-fit: contain;
+  padding: 16px;
+}
+
+.lightbox-hint {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 12px;
+  font-weight: 500;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
 /* ---------------- ORDER SUCCESS MODAL ---------------- */
 .order-success-wrapper {
   max-width: 520px;
@@ -1558,13 +1754,55 @@
   font-size: 14px;
 }
 
+.custom-input.input-error {
+  border-color: #dc2626 !important;
+  background-color: #fffbfa;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+  animation: shakeInput 0.35s ease-in-out;
+}
+
+@keyframes shakeInput {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+.field-error-hint {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #dc2626;
+  margin: 5px 0 0;
+  line-height: 1.35;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
 /* Delivery area selection */
+.delivery-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.free-shipping-alert-badge {
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #86efac;
+}
+
 .delivery-section-label {
   display: block;
   font-size: 15px;
   font-weight: 700;
   color: #1e293b;
-  margin-bottom: 6px;
+  margin-bottom: 0;
 }
 
 .delivery-options-grid {
@@ -1718,6 +1956,68 @@
   color: #0f172a;
   line-height: 1.25;
   margin-bottom: 3px;
+}
+
+/* Card Color Picker in Checkout Form */
+.card-color-picker-wrap {
+  margin: 4px 0 6px;
+  padding: 5px 8px;
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  border-radius: 6px;
+}
+
+.card-color-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.card-color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.card-color-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.card-color-pill:hover {
+  border-color: #0758b8;
+  background: #f0f7ff;
+  color: #0758b8;
+}
+
+.card-color-pill.active {
+  border-color: #0758b8;
+  background: #0758b8;
+  color: #ffffff;
+}
+
+.card-color-pill.active .variant-dot-white {
+  border-color: #ffffff;
+}
+
+.summary-item-variant {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 12px;
+  color: #0758b8;
+  font-weight: 700;
 }
 
 .card-bottom-row {
@@ -2711,5 +3011,23 @@
 
   .landing-root {
     padding-bottom: 58px;
+  }
+
+  .lightbox-image-container {
+    width: 95vw;
+    height: 65vh;
+    border-radius: 12px;
+  }
+
+  .lightbox-close-btn {
+    top: 12px;
+    right: 12px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .card-color-pill {
+    padding: 2px 6px;
+    font-size: 10.5px;
   }
 }
