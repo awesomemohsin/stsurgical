@@ -35,9 +35,9 @@ import recentOrders from '@/lib/recent-orders.json'
 type CartLine = { productId: string; quantity: number; variant: string }
 
 function getVariantColorKey(variant: string): 'blue' | 'pink' | 'white' | 'default' {
-  if (variant.includes('Blue') || variant.includes('ব্লু') || variant.includes('নীল')) return 'blue'
-  if (variant.includes('Pink') || variant.includes('পিঙ্ক') || variant.includes('গোলাপী')) return 'pink'
-  if (variant.includes('White') || variant.includes('হোয়াইট') || variant.includes('সাদা')) return 'white'
+  if (variant.includes('নীল') || variant.includes('Blue') || variant.includes('ব্লু')) return 'blue'
+  if (variant.includes('গোলাপী') || variant.includes('Pink') || variant.includes('পিঙ্ক')) return 'pink'
+  if (variant.includes('সাদা') || variant.includes('White') || variant.includes('হোয়াইট')) return 'white'
   return 'default'
 }
 
@@ -269,7 +269,7 @@ function ProductDetailsModal({
   onOrder: (productId: string, variant?: string) => void
 }) {
   const [selectedImage, setSelectedImage] = useState<string>('')
-  const [selectedVariant, setSelectedVariant] = useState<string>('হোয়াইট (White)')
+  const [selectedVariant, setSelectedVariant] = useState<string>('সাদা')
   const [isZoomed, setIsZoomed] = useState(false)
 
   useEffect(() => {
@@ -806,7 +806,9 @@ export default function Home() {
         deliveryCharge: delivery,
       })
       setNotice(null)
+      setPhoneError(null)
       formElement.reset()
+      setCart([])
     } catch (err) {
       setNotice({
         type: 'error',
@@ -851,10 +853,10 @@ export default function Home() {
           <div className="logo-group">
             <a href="#home" className="header-brand-logo-link" aria-label="ST Surgical হোম">
               <Image
-                src="/logo.png"
+                src="/logo-wide.png"
                 alt="ST Surgical"
-                width={170}
-                height={52}
+                width={220}
+                height={42}
                 className="header-brand-logo"
                 priority
               />
@@ -1286,24 +1288,28 @@ export default function Home() {
                   <div className="order-summary-card">
                     <h4 className="summary-card-heading">অর্ডার সামারি</h4>
                     <div className="summary-list">
-                      {cart.map((line) => {
-                        const prod = products.find((p) => p.id === line.productId)
-                        if (!prod) return null
-                        return (
-                          <div key={line.productId} className="summary-item-line">
-                            <div className="summary-item-title">
-                              <span>{prod.shortName}</span>
-                              {line.variant && line.variant !== 'স্ট্যান্ডার্ড' && (
-                                <span className="summary-item-variant">({line.variant})</span>
-                              )}
-                              <small>x {toBengaliNumber(line.quantity)}</small>
+                      {cart.length === 0 ? (
+                        <p className="summary-empty-text">কোনো পণ্য নির্বাচিত নেই</p>
+                      ) : (
+                        cart.map((line) => {
+                          const prod = products.find((p) => p.id === line.productId)
+                          if (!prod) return null
+                          return (
+                            <div key={line.productId} className="summary-item-line">
+                              <div className="summary-item-title">
+                                <span>{prod.shortName}</span>
+                                {line.variant && line.variant !== 'স্ট্যান্ডার্ড' && (
+                                  <span className="summary-item-variant">({line.variant})</span>
+                                )}
+                                <small>x {toBengaliNumber(line.quantity)}</small>
+                              </div>
+                              <strong className="summary-item-price">
+                                {formatTaka(prod.price * line.quantity)}
+                              </strong>
                             </div>
-                            <strong className="summary-item-price">
-                              {formatTaka(prod.price * line.quantity)}
-                            </strong>
-                          </div>
-                        )
-                      })}
+                          )
+                        })
+                      )}
 
                       <div className="summary-calc-row">
                         <span>সাবটোটাল</span>
