@@ -99,6 +99,62 @@ export async function POST(request: Request) {
   const order = getConfiguredOrder(body, idempotencyKey)
   if (!order) return NextResponse.json({ error: 'অর্ডারের তথ্য যাচাই করা যায়নি। তথ্যগুলো দেখে আবার চেষ্টা করুন।' }, { status: 400 })
 
+  const appsScriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL
+
+  const now = new Date()
+  const orderDate = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(now)
+
+  const orderDetails = order.items
+    .map(({ product, quantity }) => `${product.shortName || product.name} (×${quantity})`)
+    .join(', ')
+
+  const location = order.customer.area === 'insideDhaka' ? 'Inside Dhaka' : 'Outside Dhaka'
+
+  if (appsScriptUrl) {
+    try {
+      const payload = {
+        orderNumber: idempotencyKey,
+        orderDate,
+        customerName: order.customer.name,
+        mobileNumber: order.customer.phone,
+        fullAddress: order.customer.address,
+        location,
+        itemPrice: order.subtotal,
+        deliveryCharge: order.deliveryCharge,
+        totalPrice: order.total,
+        orderDetails,
+        orderStatus: 'Pending',
+      }
+
+      const response = await fetch(appsScriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        redirect: 'follow',
+        cache: 'no-store',
+      })
+
+      if (!response.ok) {
+        throw new Error('APPS_SCRIPT_FAILED')
+      }
+
+      return NextResponse.json({ success: true, orderId: idempotencyKey }, { status: 201 })
+    } catch {
+      return NextResponse.json(
+        { error: 'অর্ডার জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা 01531958663 নম্বরে ফোন করুন।' },
+        { status: 502 },
+      )
+    }
+  }
+
   const sheetId = process.env.GOOGLE_SHEET_ID
   const serviceAccountEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL
   const privateKey = process.env.GOOGLE_PRIVATE_KEY
