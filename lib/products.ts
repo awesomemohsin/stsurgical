@@ -19,8 +19,8 @@ export const products: Product[] = [
     id: 'sitz-bath-bowl',
     name: 'Sitz Bath Bowl',
     shortName: 'Sitz Bath Bowl (সিটজ বাথ বোল)',
-    price: 899,
-    compareAt: 1450,
+    price: 999,
+    compareAt: 1600,
     category: 'ব্যক্তিগত যত্ন',
     image: '/images/SITZ BATH/sitz bath (1).webp',
     images: [
@@ -40,9 +40,9 @@ export const products: Product[] = [
       'অ্যান্টি-ওভারফ্লো ড্রেনেজ সিস্টেম যা পানি উপচে পড়া রোধ করে',
       'প্রিমিয়াম গ্রেড ও সহজে পরিষ্কারযোগ্য মসৃণ উপাদান',
     ],
-    badge: 'জনপ্রিয় পছন্দ',
+    badge: 'ফ্রি ডেলিভারি',
     enabled: true,
-    variants: ['স্ট্যান্ডার্ড'],
+    variants: ['হোয়াইট (White)', 'ব্লু (Blue)', 'পিঙ্ক (Pink)'],
   },
   {
     id: 'tynor-heel-cushion',
@@ -102,8 +102,8 @@ export const products: Product[] = [
     id: 'insole-full-silicone',
     name: 'Insole Full Silicone',
     shortName: 'Insole Full Silicone (ফুল সিলিকন ইনসোল)',
-    price: 999,
-    compareAt: 1650,
+    price: 1399,
+    compareAt: 2000,
     category: 'অর্থোটিক কেয়ার',
     image: '/images/Insole full silicone/insole full silicone (1).webp',
     images: [
@@ -118,11 +118,25 @@ export const products: Product[] = [
       'যেকোনো স্নিকার্স, কেডস বা অফিস শু-তে সহজে ফিট হয়',
       'ঘাম প্রতিরোধক ও অ্যান্টি-স্লিপ মেডিকেল সফট সিলিকন',
     ],
-    badge: 'নতুন আগমন',
+    badge: 'ফ্রি ডেলিভারি',
     enabled: true,
     variants: ['স্ট্যান্ডার্ড'],
   },
 ]
+
+export const SITZ_BATH_COLOR_IMAGES: Record<string, string> = {
+  'হোয়াইট (White)': '/images/SITZ BATH/sitz bath (7).webp',
+  'ব্লু (Blue)': '/images/SITZ BATH/sitz bath (5).webp',
+  'পিঙ্ক (Pink)': '/images/SITZ BATH/sitz bath (6).webp',
+}
+
+export const FREE_DELIVERY_PRODUCT_IDS = ['sitz-bath-bowl', 'insole-full-silicone'] as const
+
+export function hasFreeDelivery(items: Array<{ productId: string }>): boolean {
+  return items.some((item) =>
+    (FREE_DELIVERY_PRODUCT_IDS as readonly string[]).includes(item.productId),
+  )
+}
 
 export const DELIVERY_CHARGES = {
   insideDhaka: 80,
