@@ -19,12 +19,27 @@ import {
   ShoppingCart,
   Truck,
   X,
+  ZoomIn,
 } from 'lucide-react'
-import { DELIVERY_CHARGES, formatTaka, products, toBengaliNumber } from '@/lib/products'
+import {
+  DELIVERY_CHARGES,
+  formatTaka,
+  hasFreeDelivery,
+  products,
+  SITZ_BATH_COLOR_IMAGES,
+  toBengaliNumber,
+} from '@/lib/products'
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils'
 import recentOrders from '@/lib/recent-orders.json'
 
 type CartLine = { productId: string; quantity: number; variant: string }
+
+function getVariantColorKey(variant: string): 'blue' | 'pink' | 'white' | 'default' {
+  if (variant.includes('Blue') || variant.includes('ব্লু') || variant.includes('নীল')) return 'blue'
+  if (variant.includes('Pink') || variant.includes('পিঙ্ক') || variant.includes('গোলাপী')) return 'pink'
+  if (variant.includes('White') || variant.includes('হোয়াইট') || variant.includes('সাদা')) return 'white'
+  return 'default'
+}
 
 function ProductImageSlider({
   images,
@@ -251,16 +266,26 @@ function ProductDetailsModal({
 }: {
   product: Product | null
   onClose: () => void
-  onOrder: (productId: string) => void
+  onOrder: (productId: string, variant?: string) => void
 }) {
   const [selectedImage, setSelectedImage] = useState<string>('')
+  const [selectedVariant, setSelectedVariant] = useState<string>('হোয়াইট (White)')
+  const [isZoomed, setIsZoomed] = useState(false)
 
   useEffect(() => {
     if (product) {
-      setSelectedImage(product.images[0] || product.image)
+      const defaultVar = product.variants ? product.variants[0] : 'স্ট্যান্ডার্ড'
+      setSelectedVariant(defaultVar)
+      const initialImg =
+        (product.id === 'sitz-bath-bowl' && SITZ_BATH_COLOR_IMAGES[defaultVar]) ||
+        product.images[0] ||
+        product.image
+      setSelectedImage(initialImg)
+      setIsZoomed(false)
       document.body.style.overflow = 'hidden'
     } else {
       document.body.style.overflow = 'unset'
+      setIsZoomed(false)
     }
     return () => {
       document.body.style.overflow = 'unset'
@@ -269,146 +294,227 @@ function ProductDetailsModal({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        if (isZoomed) {
+          setIsZoomed(false)
+        } else {
+          onClose()
+        }
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  }, [onClose, isZoomed])
 
   if (!product) return null
 
   const savings = product.compareAt ? product.compareAt - product.price : 0
 
   return (
-    <div
-      className="product-modal-backdrop"
-      onClick={onClose}
-      role="presentation"
-    >
+    <>
       <div
-        className="product-modal-wrapper"
-        onClick={(e) => e.stopPropagation()}
+        className="product-modal-backdrop"
+        onClick={onClose}
+        role="presentation"
       >
-        <button
-          type="button"
-          className="modal-outside-close-btn"
-          onClick={onClose}
-          aria-label="মোডাল বন্ধ করুন"
-        >
-          <X size={20} />
-        </button>
-
         <div
-          className="product-modal-dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-product-title"
+          className="product-modal-wrapper"
+          onClick={(e) => e.stopPropagation()}
         >
-          <div className="modal-body-grid">
-            {/* Gallery Column */}
-            <div className="modal-gallery-col">
-              <div className="modal-main-image-wrap">
-                <Image
-                  src={selectedImage || product.image}
-                  alt={product.shortName}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 420px"
-                  className="modal-main-img"
-                  priority
-                />
-                {product.badge && <span className="modal-badge">{product.badge}</span>}
-              </div>
+          <button
+            type="button"
+            className="modal-outside-close-btn"
+            onClick={onClose}
+            aria-label="মোডাল বন্ধ করুন"
+          >
+            <X size={20} />
+          </button>
 
-              {product.images.length > 1 && (
-                <div className="modal-thumbnails-row">
-                  {product.images.map((imgSrc, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      className={`modal-thumb-btn ${selectedImage === imgSrc ? 'active' : ''}`}
-                      onClick={() => setSelectedImage(imgSrc)}
-                      aria-label={`ছবি ${toBengaliNumber(idx + 1)}`}
-                    >
-                      <Image
-                        src={imgSrc}
-                        alt=""
-                        fill
-                        sizes="52px"
-                        className="object-contain"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Details Column */}
-            <div className="modal-details-col">
-              <span className="modal-category-tag">{product.category}</span>
-              <h2 id="modal-product-title" className="modal-product-title">
-                {product.shortName}
-              </h2>
-              <p className="modal-product-desc">{product.description}</p>
-
-              {/* Pricing Box */}
-              <div className="modal-pricing-box">
-                <div className="modal-prices">
-                  {product.compareAt && (
-                    <div className="modal-prev-price">
-                      <span>পূর্বের মূল্য:</span>
-                      <del>{formatTaka(product.compareAt)}</del>
-                    </div>
-                  )}
-                  <div className="modal-current-price">
-                    <span>অফার মূল্য:</span>
-                    <strong>{formatTaka(product.price)}</strong>
-                  </div>
-                </div>
-                {savings > 0 && (
-                  <span className="modal-savings-pill">
-                    {formatTaka(savings)} সাশ্রয়!
+          <div
+            className="product-modal-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-product-title"
+          >
+            <div className="modal-body-grid">
+              {/* Gallery Column */}
+              <div className="modal-gallery-col">
+                <div
+                  className="modal-main-image-wrap zoomable-image-wrap"
+                  onClick={() => setIsZoomed(true)}
+                  role="button"
+                  tabIndex={0}
+                  title="বড় আকারে দেখতে ক্লিক করুন"
+                >
+                  <Image
+                    src={selectedImage || product.image}
+                    alt={product.shortName}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 420px"
+                    className="modal-main-img"
+                    priority
+                  />
+                  {product.badge && <span className="modal-badge">{product.badge}</span>}
+                  <span className="modal-zoom-hint">
+                    <ZoomIn size={13} /> বড় করে দেখুন
                   </span>
+                </div>
+
+                {product.images.length > 1 && (
+                  <div className="modal-thumbnails-row">
+                    {product.images.map((imgSrc, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className={`modal-thumb-btn ${selectedImage === imgSrc ? 'active' : ''}`}
+                        onClick={() => setSelectedImage(imgSrc)}
+                        aria-label={`ছবি ${toBengaliNumber(idx + 1)}`}
+                      >
+                        <Image
+                          src={imgSrc}
+                          alt=""
+                          fill
+                          sizes="52px"
+                          className="object-contain"
+                        />
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
 
-              {/* Complete Features */}
-              <div className="modal-features-wrap">
-                <h4 className="modal-features-heading">পণ্যের বিস্তারিত উপকারিতা ও বৈশিষ্ট্য:</h4>
-                <ul className="modal-features-list">
-                  {product.features.map((feat, fIdx) => (
-                    <li key={fIdx}>
-                      <Check size={16} className="modal-check-icon" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {/* Details Column */}
+              <div className="modal-details-col">
+                <span className="modal-category-tag">{product.category}</span>
+                <h2 id="modal-product-title" className="modal-product-title">
+                  {product.shortName}
+                </h2>
+                <p className="modal-product-desc">{product.description}</p>
 
-              {/* Delivery Reassurance */}
-              <div className="modal-delivery-note">
-                <Truck size={17} />
-                <span>
-                  ঢাকার ভেতরে ডেলিভারি ৮০ টাকা, ঢাকার বাইরে ১৩০ টাকা • ক্যাশ অন ডেলিভারি
-                </span>
-              </div>
+                {/* Color Selection (e.g. Sitz Bath Bowl) */}
+                {product.variants && product.variants.length > 1 && (
+                  <div className="modal-variant-section">
+                    <div className="modal-variant-header">
+                      <span className="modal-variant-title">পছন্দের কালার:</span>
+                      <strong className="modal-variant-selected">{selectedVariant}</strong>
+                    </div>
+                    <div className="modal-variant-pills">
+                      {product.variants.map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          className={`modal-variant-pill ${selectedVariant === v ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedVariant(v)
+                            if (SITZ_BATH_COLOR_IMAGES[v]) {
+                              setSelectedImage(SITZ_BATH_COLOR_IMAGES[v])
+                            }
+                          }}
+                        >
+                          <span className={`variant-dot variant-dot-${getVariantColorKey(v)}`} />
+                          <span>{v}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-              {/* Instant Order Button */}
-              <button
-                type="button"
-                className="modal-order-btn"
-                onClick={() => {
-                  onClose()
-                  onOrder(product.id)
-                }}
-              >
-                <span>👉 এখনই অর্ডার করুন (ক্যাশ অন ডেলিভারি)</span>
-                <ArrowRight size={18} />
-              </button>
+                {/* Pricing Box */}
+                <div className="modal-pricing-box">
+                  <div className="modal-prices">
+                    {product.compareAt && (
+                      <div className="modal-prev-price">
+                        <span>পূর্বের মূল্য:</span>
+                        <del>{formatTaka(product.compareAt)}</del>
+                      </div>
+                    )}
+                    <div className="modal-current-price">
+                      <span>অফার মূল্য:</span>
+                      <strong>{formatTaka(product.price)}</strong>
+                    </div>
+                  </div>
+                  {savings > 0 && (
+                    <span className="modal-savings-pill">
+                      {formatTaka(savings)} সাশ্রয়!
+                    </span>
+                  )}
+                </div>
+
+                {/* Complete Features */}
+                <div className="modal-features-wrap">
+                  <h4 className="modal-features-heading">পণ্যের বিস্তারিত উপকারিতা ও বৈশিষ্ট্য:</h4>
+                  <ul className="modal-features-list">
+                    {product.features.map((feat, fIdx) => (
+                      <li key={fIdx}>
+                        <Check size={16} className="modal-check-icon" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Delivery Reassurance */}
+                <div className="modal-delivery-note">
+                  <Truck size={17} />
+                  <span>
+                    {hasFreeDelivery([{ productId: product.id }])
+                      ? '🎉 এই পণ্যে সারা দেশে হোম ডেলিভারি সম্পূর্ণ ফ্রি! • ক্যাশ অন ডেলিভারি'
+                      : 'ঢাকার ভেতরে ডেলিভারি ৮০ টাকা, ঢাকার বাইরে ১৩০ টাকা • ক্যাশ অন ডেলিভারি'}
+                  </span>
+                </div>
+
+                {/* Instant Order Button */}
+                <button
+                  type="button"
+                  className="modal-order-btn"
+                  onClick={() => {
+                    onClose()
+                    onOrder(product.id, selectedVariant)
+                  }}
+                >
+                  <span>👉 এখনই অর্ডার করুন (ক্যাশ অন ডেলিভারি)</span>
+                  <ArrowRight size={18} />
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Lightbox High-Res Zoom Overlay */}
+      {isZoomed && (
+        <div
+          className="image-lightbox-backdrop"
+          onClick={() => setIsZoomed(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="বড় ছবি দেখুন"
+        >
+          <button
+            type="button"
+            className="lightbox-close-btn"
+            onClick={() => setIsZoomed(false)}
+            aria-label="ছবি বন্ধ করুন"
+          >
+            <X size={26} />
+          </button>
+          <div
+            className="lightbox-image-container"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Image
+              src={selectedImage || product.image}
+              alt={product.shortName}
+              fill
+              sizes="95vw"
+              className="lightbox-img"
+              priority
+            />
+          </div>
+          <span className="lightbox-hint">বন্ধ করতে যেকোনো জায়গায় ক্লিক করুন</span>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -493,7 +599,9 @@ function OrderSuccessModal({
               ))}
               <div className="success-item-row success-delivery-row">
                 <span>ডেলিভারি চার্জ:</span>
-                <span>{formatTaka(order.deliveryCharge)}</span>
+                <span>
+                  {order.deliveryCharge === 0 ? 'ফ্রি ডেলিভারি (০ টাকা)' : formatTaka(order.deliveryCharge)}
+                </span>
               </div>
               <div className="success-item-row success-total-row">
                 <span>সর্বমোট প্রদেয় টাকা:</span>
@@ -541,11 +649,16 @@ export default function Home() {
   const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(null)
   const [completedOrder, setCompletedOrder] = useState<CompletedOrder | null>(null)
   const [cart, setCart] = useState<CartLine[]>([
-    { productId: products[0].id, quantity: 1, variant: 'স্ট্যান্ডার্ড' },
+    {
+      productId: products[0].id,
+      quantity: 1,
+      variant: products[0].variants?.[0] || 'স্ট্যান্ডার্ড',
+    },
   ])
   const [area, setArea] = useState<'insideDhaka' | 'outsideDhaka'>('insideDhaka')
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [phoneError, setPhoneError] = useState<string | null>(null)
   const [orderId, setOrderId] = useState('')
 
   const subtotal = useMemo(
@@ -557,7 +670,8 @@ export default function Home() {
     [cart],
   )
 
-  const delivery = subtotal > 0 ? DELIVERY_CHARGES[area] : 0
+  const isFreeDelivery = useMemo(() => hasFreeDelivery(cart), [cart])
+  const delivery = subtotal > 0 ? (isFreeDelivery ? 0 : DELIVERY_CHARGES[area]) : 0
   const total = subtotal + delivery
   const totalItemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -568,8 +682,10 @@ export default function Home() {
     }
   }
 
-  const selectSingleProduct = (productId: string) => {
-    setCart([{ productId, quantity: 1, variant: 'স্ট্যান্ডার্ড' }])
+  const selectSingleProduct = (productId: string, variant?: string) => {
+    const prod = products.find((p) => p.id === productId)
+    const chosenVariant = variant || prod?.variants?.[0] || 'স্ট্যান্ডার্ড'
+    setCart([{ productId, quantity: 1, variant: chosenVariant }])
     scrollToCheckout()
   }
 
@@ -580,8 +696,18 @@ export default function Home() {
         if (current.length === 1) return current
         return current.filter((item) => item.productId !== productId)
       }
-      return [...current, { productId, quantity: 1, variant: 'স্ট্যান্ডার্ড' }]
+      const prod = products.find((p) => p.id === productId)
+      const defaultVariant = prod?.variants?.[0] || 'স্ট্যান্ডার্ড'
+      return [...current, { productId, quantity: 1, variant: defaultVariant }]
     })
+  }
+
+  const updateCartVariant = (productId: string, variant: string) => {
+    setCart((current) =>
+      current.map((item) =>
+        item.productId === productId ? { ...item, variant } : item,
+      ),
+    )
   }
 
   const updateQuantity = (productId: string, direction: -1 | 1) => {
@@ -607,16 +733,19 @@ export default function Home() {
 
     setSubmitting(true)
     setNotice(null)
+    setPhoneError(null)
     const formElement = event.currentTarget
     const formData = new FormData(formElement)
     const rawPhone = String(formData.get('phone') || '').trim()
 
     if (!isValidBdPhone(rawPhone)) {
       setSubmitting(false)
-      setNotice({
-        type: 'error',
-        text: 'অনুগ্রহ করে সঠিক বাংলাদেশী মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX অথবা +8801XXXXXXXXX)।',
-      })
+      setPhoneError('অনুগ্রহ করে সঠিক বাংলাদেশী মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX অথবা +8801XXXXXXXXX)')
+      const phoneInput = document.getElementById('phone')
+      if (phoneInput) {
+        phoneInput.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        phoneInput.focus()
+      }
       return
     }
 
@@ -666,8 +795,9 @@ export default function Home() {
         phone: normalizeBdPhone(rawPhone),
         items: cart.map((line) => {
           const prod = products.find((p) => p.id === line.productId)!
+          const variantTag = line.variant && line.variant !== 'স্ট্যান্ডার্ড' ? ` [${line.variant}]` : ''
           return {
-            name: prod.shortName || prod.name,
+            name: `${prod.shortName || prod.name}${variantTag}`,
             quantity: line.quantity,
             unitPrice: prod.price,
           }
@@ -956,11 +1086,23 @@ export default function Home() {
                         type="tel"
                         required
                         inputMode="tel"
-                        pattern="^(?:\+?880|0|০|\+৮৮০)?1[3-9\u09E9-\u09EF][0-9\u09E6-\u09EF\s-]{8,12}$"
                         placeholder="যেমন: 01XXXXXXXXX অথবা +8801XXXXXXXXX"
                         autoComplete="tel"
-                        className="custom-input"
+                        className={`custom-input ${phoneError ? 'input-error' : ''}`}
+                        onChange={(e) => {
+                          if (phoneError) {
+                            const val = e.target.value.trim()
+                            if (isValidBdPhone(val)) {
+                              setPhoneError(null)
+                            }
+                          }
+                        }}
                       />
+                      {phoneError && (
+                        <p className="field-error-hint" role="alert">
+                          {phoneError}
+                        </p>
+                      )}
                     </div>
 
                     <div className="form-field">
@@ -981,9 +1123,16 @@ export default function Home() {
 
                     {/* Delivery Charge Selection: insideDhaka = 80, outsideDhaka = 130 */}
                     <div className="form-field">
-                      <label className="delivery-section-label">
-                        ডেলিভারি এলাকা নির্বাচন করুন <span className="req">*</span>
-                      </label>
+                      <div className="delivery-label-row">
+                        <label className="delivery-section-label">
+                          ডেলিভারি এলাকা নির্বাচন করুন <span className="req">*</span>
+                        </label>
+                        {isFreeDelivery && (
+                          <span className="free-shipping-alert-badge">
+                            🎉 ফ্রি ডেলিভারি অফার সক্রিয়
+                          </span>
+                        )}
+                      </div>
                       <div className="delivery-options-grid">
                         <label
                           className={`delivery-option-box ${area === 'insideDhaka' ? 'selected' : ''}`}
@@ -996,7 +1145,11 @@ export default function Home() {
                           />
                           <div className="delivery-text">
                             <strong>ঢাকার ভেতরে</strong>
-                            <span>{formatTaka(DELIVERY_CHARGES.insideDhaka)}</span>
+                            <span>
+                              {isFreeDelivery
+                                ? 'ফ্রি ডেলিভারি (০ টাকা)'
+                                : formatTaka(DELIVERY_CHARGES.insideDhaka)}
+                            </span>
                           </div>
                         </label>
 
@@ -1011,7 +1164,11 @@ export default function Home() {
                           />
                           <div className="delivery-text">
                             <strong>ঢাকার বাইরে</strong>
-                            <span>{formatTaka(DELIVERY_CHARGES.outsideDhaka)}</span>
+                            <span>
+                              {isFreeDelivery
+                                ? 'ফ্রি ডেলিভারি (০ টাকা)'
+                                : formatTaka(DELIVERY_CHARGES.outsideDhaka)}
+                            </span>
                           </div>
                         </label>
                       </div>
@@ -1039,6 +1196,10 @@ export default function Home() {
                     {products.map((prod) => {
                       const cartItem = cart.find((item) => item.productId === prod.id)
                       const isSelected = !!cartItem
+                      const activeImage =
+                        (cartItem?.variant && SITZ_BATH_COLOR_IMAGES[cartItem.variant]) ||
+                        prod.image
+
                       return (
                         <div
                           key={prod.id}
@@ -1053,7 +1214,7 @@ export default function Home() {
 
                           <div className="card-image-box">
                             <Image
-                              src={prod.image}
+                              src={activeImage}
                               alt={prod.shortName}
                               fill
                               sizes="50px"
@@ -1063,6 +1224,30 @@ export default function Home() {
 
                           <div className="card-meta">
                             <strong className="card-name">{prod.shortName}</strong>
+
+                            {/* Color Selection for products with multiple variants */}
+                            {isSelected && prod.variants && prod.variants.length > 1 && (
+                              <div
+                                className="card-color-picker-wrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <span className="card-color-label">কালার পছন্দ করুন:</span>
+                                <div className="card-color-options">
+                                  {prod.variants.map((v) => (
+                                    <button
+                                      key={v}
+                                      type="button"
+                                      className={`card-color-pill ${cartItem.variant === v ? 'active' : ''}`}
+                                      onClick={() => updateCartVariant(prod.id, v)}
+                                    >
+                                      <span className={`variant-dot variant-dot-${getVariantColorKey(v)}`} />
+                                      <span>{v}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
                             <div className="card-bottom-row">
                               <div className="card-prices">
                                 {prod.compareAt && <del>{formatTaka(prod.compareAt)}</del>}
@@ -1108,6 +1293,9 @@ export default function Home() {
                           <div key={line.productId} className="summary-item-line">
                             <div className="summary-item-title">
                               <span>{prod.shortName}</span>
+                              {line.variant && line.variant !== 'স্ট্যান্ডার্ড' && (
+                                <span className="summary-item-variant">({line.variant})</span>
+                              )}
                               <small>x {toBengaliNumber(line.quantity)}</small>
                             </div>
                             <strong className="summary-item-price">
@@ -1124,7 +1312,13 @@ export default function Home() {
 
                       <div className="summary-calc-row">
                         <span>ডেলিভারি চার্জ</span>
-                        <strong>{formatTaka(delivery)}</strong>
+                        {isFreeDelivery ? (
+                          <strong style={{ color: '#16a34a', fontWeight: 800 }}>
+                            ফ্রি ডেলিভারি (০ টাকা)
+                          </strong>
+                        ) : (
+                          <strong>{formatTaka(delivery)}</strong>
+                        )}
                       </div>
 
                       <div className="summary-calc-row summary-grand-total">
