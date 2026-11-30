@@ -1,6 +1,6 @@
 import { createSign } from 'node:crypto'
 import { NextResponse } from 'next/server'
-import { DELIVERY_CHARGES, products } from '@/lib/products'
+import { DELIVERY_CHARGES, hasFreeDelivery, products } from '@/lib/products'
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils'
 
 export const runtime = 'nodejs'
@@ -71,7 +71,12 @@ function getConfiguredOrder(body: unknown, idempotencyKey: string) {
   }
 
   const subtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
-  const deliveryCharge = customer.area === 'insideDhaka' ? DELIVERY_CHARGES.insideDhaka : DELIVERY_CHARGES.outsideDhaka
+  const isFreeDelivery = hasFreeDelivery(items.map((line) => ({ productId: line.product.id })))
+  const deliveryCharge = isFreeDelivery
+    ? 0
+    : customer.area === 'insideDhaka'
+      ? DELIVERY_CHARGES.insideDhaka
+      : DELIVERY_CHARGES.outsideDhaka
   return {
     customer,
     items,
@@ -113,7 +118,10 @@ export async function POST(request: Request) {
   }).format(now)
 
   const orderDetails = order.items
-    .map(({ product, quantity }) => `${product.shortName || product.name} (×${quantity})`)
+    .map(({ product, variant, quantity }) => {
+      const variantTag = variant && variant !== 'স্ট্যান্ডার্ড' ? ` [${variant}]` : ''
+      return `${product.shortName || product.name}${variantTag} (×${quantity})`
+    })
     .join(', ')
 
   const location = order.customer.area === 'insideDhaka' ? 'Inside Dhaka' : 'Outside Dhaka'
