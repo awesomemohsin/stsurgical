@@ -472,7 +472,7 @@ function ProductDetailsModal({
                     onOrder(product.id, selectedVariant)
                   }}
                 >
-                  <span>👉 এখনই অর্ডার করুন (ক্যাশ অন ডেলিভারি)</span>
+                  <span>👉 এখনই অর্ডার করুন</span>
                   <ArrowRight size={18} />
                 </button>
               </div>
