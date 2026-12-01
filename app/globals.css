@@ -1819,6 +1819,13 @@
   gap: 10px;
 }
 
+.delivery-options-grid.area-error .delivery-option-box {
+  border-color: #dc2626 !important;
+  background-color: #fffbfa;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.14);
+  animation: shakeInput 0.35s ease-in-out;
+}
+
 .delivery-option-box {
   border: 1.5px solid #d0e2f5;
   background: #f8fbfe;
@@ -3049,6 +3056,11 @@
     font-size: 14px;
     font-weight: 800;
     cursor: pointer;
+  }
+
+  .mobile-bar-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
   }
 
   .landing-root {
