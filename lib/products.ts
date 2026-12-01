@@ -11,6 +11,7 @@ export type Product = {
   features: string[]
   badge?: string
   enabled?: boolean
+  variantType?: 'color' | 'size'
   variants?: string[]
 }
 
@@ -42,6 +43,7 @@ export const products: Product[] = [
     ],
     badge: 'ফ্রি ডেলিভারি',
     enabled: true,
+    variantType: 'color',
     variants: ['সাদা', 'নীল', 'গোলাপী'],
   },
   {
@@ -69,7 +71,8 @@ export const products: Product[] = [
     ],
     badge: 'সেরা অফার',
     enabled: true,
-    variants: ['স্ট্যান্ডার্ড'],
+    variantType: 'size',
+    variants: ['M', 'L', 'XL'],
   },
   {
     id: 'ring-cushion',
@@ -120,7 +123,8 @@ export const products: Product[] = [
     ],
     badge: 'ফ্রি ডেলিভারি',
     enabled: true,
-    variants: ['স্ট্যান্ডার্ড'],
+    variantType: 'size',
+    variants: ['M', 'L', 'XL'],
   },
 ]
 

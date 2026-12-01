@@ -119,7 +119,10 @@ export async function POST(request: Request) {
 
   const orderDetails = order.items
     .map(({ product, variant, quantity }) => {
-      const variantTag = variant && variant !== 'স্ট্যান্ডার্ড' ? ` [${variant}]` : ''
+      const variantTag =
+        variant && variant !== 'স্ট্যান্ডার্ড'
+          ? ` [${product.variantType === 'size' ? `Size: ${variant}` : variant}]`
+          : ''
       return `${product.shortName || product.name}${variantTag} (×${quantity})`
     })
     .join(', ')

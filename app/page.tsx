@@ -391,11 +391,13 @@ function ProductDetailsModal({
                 </h2>
                 <p className="modal-product-desc">{product.description}</p>
 
-                {/* Color Selection (e.g. Sitz Bath Bowl) */}
+                {/* Color or Size Selection */}
                 {product.variants && product.variants.length > 1 && (
                   <div className="modal-variant-section">
                     <div className="modal-variant-header">
-                      <span className="modal-variant-title">পছন্দের কালার:</span>
+                      <span className="modal-variant-title">
+                        {product.variantType === 'size' ? 'পছন্দের সাইজ:' : 'পছন্দের কালার:'}
+                      </span>
                       <strong className="modal-variant-selected">{selectedVariant}</strong>
                     </div>
                     <div className="modal-variant-pills">
@@ -403,15 +405,17 @@ function ProductDetailsModal({
                         <button
                           key={v}
                           type="button"
-                          className={`modal-variant-pill ${selectedVariant === v ? 'active' : ''}`}
+                          className={`modal-variant-pill ${product.variantType === 'size' ? 'size-pill' : ''} ${selectedVariant === v ? 'active' : ''}`}
                           onClick={() => {
                             setSelectedVariant(v)
-                            if (SITZ_BATH_COLOR_IMAGES[v]) {
+                            if (product.variantType === 'color' && SITZ_BATH_COLOR_IMAGES[v]) {
                               setSelectedImage(SITZ_BATH_COLOR_IMAGES[v])
                             }
                           }}
                         >
-                          <span className={`variant-dot variant-dot-${getVariantColorKey(v)}`} />
+                          {product.variantType !== 'size' && (
+                            <span className={`variant-dot variant-dot-${getVariantColorKey(v)}`} />
+                          )}
                           <span>{v}</span>
                         </button>
                       ))}
@@ -795,9 +799,14 @@ export default function Home() {
         phone: normalizeBdPhone(rawPhone),
         items: cart.map((line) => {
           const prod = products.find((p) => p.id === line.productId)!
-          const variantTag = line.variant && line.variant !== 'স্ট্যান্ডার্ড' ? ` [${line.variant}]` : ''
+          const variantLabel =
+            line.variant && line.variant !== 'স্ট্যান্ডার্ড'
+              ? prod.variantType === 'size'
+                ? ` [সাইজ: ${line.variant}]`
+                : ` [${line.variant}]`
+              : ''
           return {
-            name: `${prod.shortName || prod.name}${variantTag}`,
+            name: `${prod.shortName || prod.name}${variantLabel}`,
             quantity: line.quantity,
             unitPrice: prod.price,
           }
@@ -1227,22 +1236,26 @@ export default function Home() {
                           <div className="card-meta">
                             <strong className="card-name">{prod.shortName}</strong>
 
-                            {/* Color Selection for products with multiple variants */}
+                            {/* Color or Size Selection for products with multiple variants */}
                             {isSelected && prod.variants && prod.variants.length > 1 && (
                               <div
                                 className="card-color-picker-wrap"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                <span className="card-color-label">কালার পছন্দ করুন:</span>
+                                <span className="card-color-label">
+                                  {prod.variantType === 'size' ? 'সাইজ পছন্দ করুন:' : 'কালার পছন্দ করুন:'}
+                                </span>
                                 <div className="card-color-options">
                                   {prod.variants.map((v) => (
                                     <button
                                       key={v}
                                       type="button"
-                                      className={`card-color-pill ${cartItem.variant === v ? 'active' : ''}`}
+                                      className={`card-color-pill ${prod.variantType === 'size' ? 'size-pill' : ''} ${cartItem.variant === v ? 'active' : ''}`}
                                       onClick={() => updateCartVariant(prod.id, v)}
                                     >
-                                      <span className={`variant-dot variant-dot-${getVariantColorKey(v)}`} />
+                                      {prod.variantType !== 'size' && (
+                                        <span className={`variant-dot variant-dot-${getVariantColorKey(v)}`} />
+                                      )}
                                       <span>{v}</span>
                                     </button>
                                   ))}
@@ -1299,7 +1312,9 @@ export default function Home() {
                               <div className="summary-item-title">
                                 <span>{prod.shortName}</span>
                                 {line.variant && line.variant !== 'স্ট্যান্ডার্ড' && (
-                                  <span className="summary-item-variant">({line.variant})</span>
+                                  <span className="summary-item-variant">
+                                    ({prod.variantType === 'size' ? `সাইজ: ${line.variant}` : line.variant})
+                                  </span>
                                 )}
                                 <small>x {toBengaliNumber(line.quantity)}</small>
                               </div>
