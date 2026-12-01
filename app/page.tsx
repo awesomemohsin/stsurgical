@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowRight,
@@ -650,6 +650,7 @@ function OrderSuccessModal({
 }
 
 export default function Home() {
+  const orderFormRef = useRef<HTMLFormElement>(null)
   const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(null)
   const [completedOrder, setCompletedOrder] = useState<CompletedOrder | null>(null)
   const [cart, setCart] = useState<CartLine[]>([
@@ -659,10 +660,13 @@ export default function Home() {
       variant: products[0].variants?.[0] || 'স্ট্যান্ডার্ড',
     },
   ])
-  const [area, setArea] = useState<'insideDhaka' | 'outsideDhaka'>('insideDhaka')
+  const [area, setArea] = useState<'insideDhaka' | 'outsideDhaka' | ''>('')
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [nameError, setNameError] = useState<string | null>(null)
   const [phoneError, setPhoneError] = useState<string | null>(null)
+  const [addressError, setAddressError] = useState<string | null>(null)
+  const [areaError, setAreaError] = useState<string | null>(null)
   const [orderId, setOrderId] = useState('')
 
   const subtotal = useMemo(
@@ -675,7 +679,7 @@ export default function Home() {
   )
 
   const isFreeDelivery = useMemo(() => hasFreeDelivery(cart), [cart])
-  const delivery = subtotal > 0 ? (isFreeDelivery ? 0 : DELIVERY_CHARGES[area]) : 0
+  const delivery = subtotal > 0 ? (isFreeDelivery ? 0 : area ? DELIVERY_CHARGES[area] : 0) : 0
   const total = subtotal + delivery
   const totalItemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -683,6 +687,15 @@ export default function Home() {
     const checkoutEl = document.getElementById('order-form')
     if (checkoutEl) {
       checkoutEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const handleMobileStickyOrder = () => {
+    if (submitting || !cart.length) return
+    if (orderFormRef.current) {
+      orderFormRef.current.requestSubmit()
+    } else {
+      scrollToCheckout()
     }
   }
 
@@ -735,15 +748,29 @@ export default function Home() {
       return
     }
 
-    setSubmitting(true)
     setNotice(null)
+    setNameError(null)
     setPhoneError(null)
+    setAddressError(null)
+    setAreaError(null)
+
     const formElement = event.currentTarget
     const formData = new FormData(formElement)
+    const rawName = String(formData.get('name') || '').trim()
     const rawPhone = String(formData.get('phone') || '').trim()
+    const rawAddress = String(formData.get('address') || '').trim()
+
+    if (rawName.length < 2) {
+      setNameError('অনুগ্রহ করে আপনার সম্পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।')
+      const nameInput = document.getElementById('name')
+      if (nameInput) {
+        nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        nameInput.focus()
+      }
+      return
+    }
 
     if (!isValidBdPhone(rawPhone)) {
-      setSubmitting(false)
       setPhoneError('অনুগ্রহ করে সঠিক বাংলাদেশী মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX অথবা +8801XXXXXXXXX)')
       const phoneInput = document.getElementById('phone')
       if (phoneInput) {
@@ -753,14 +780,35 @@ export default function Home() {
       return
     }
 
+    if (rawAddress.length < 8) {
+      setAddressError('অনুগ্রহ করে আপনার সম্পূর্ণ ঠিকানা লিখুন (কমপক্ষে ৮ অক্ষর)।')
+      const addressInput = document.getElementById('address')
+      if (addressInput) {
+        addressInput.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        addressInput.focus()
+      }
+      return
+    }
+
+    if (!area) {
+      setAreaError('অনুগ্রহ করে ডেলিভারি এলাকা নির্বাচন করুন (ঢাকার ভেতরে অথবা ঢাকার বাইরে)।')
+      const areaEl = document.getElementById('delivery-area-field')
+      if (areaEl) {
+        areaEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
+      return
+    }
+
+    setSubmitting(true)
+
     const generatedId = `ST-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
 
     const orderPayload = {
       orderId: generatedId,
       customer: {
-        name: formData.get('name'),
+        name: rawName,
         phone: normalizeBdPhone(rawPhone),
-        address: formData.get('address'),
+        address: rawAddress,
         area: area === 'insideDhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে',
       },
       items: cart.map((line) => {
@@ -795,7 +843,7 @@ export default function Home() {
       setOrderId(generatedId)
       setCompletedOrder({
         orderId: generatedId,
-        customerName: String(formData.get('name') || '').trim(),
+        customerName: rawName,
         phone: normalizeBdPhone(rawPhone),
         items: cart.map((line) => {
           const prod = products.find((p) => p.id === line.productId)!
@@ -815,8 +863,12 @@ export default function Home() {
         deliveryCharge: delivery,
       })
       setNotice(null)
+      setNameError(null)
       setPhoneError(null)
+      setAddressError(null)
+      setAreaError(null)
       formElement.reset()
+      setArea('')
       setCart([])
     } catch (err) {
       setNotice({
@@ -1061,7 +1113,7 @@ export default function Home() {
               </p>
             </div>
 
-            <form onSubmit={handleOrderSubmit} className="order-split-form">
+            <form ref={orderFormRef} onSubmit={handleOrderSubmit} noValidate className="order-split-form">
               <div className="order-form-grid">
                 {/* LEFT SIDE: CUSTOMER DETAILS */}
                 <div className="order-col-left">
@@ -1083,8 +1135,18 @@ export default function Home() {
                         minLength={2}
                         placeholder="আপনার নাম লিখুন"
                         autoComplete="name"
-                        className="custom-input"
+                        className={`custom-input ${nameError ? 'input-error' : ''}`}
+                        onChange={(e) => {
+                          if (nameError && e.target.value.trim().length >= 2) {
+                            setNameError(null)
+                          }
+                        }}
                       />
+                      {nameError && (
+                        <p className="field-error-hint" role="alert">
+                          {nameError}
+                        </p>
+                      )}
                     </div>
 
                     <div className="form-field">
@@ -1128,12 +1190,22 @@ export default function Home() {
                         rows={2}
                         placeholder="সম্পূর্ণ ঠিকানা লিখুন"
                         autoComplete="street-address"
-                        className="custom-input"
+                        className={`custom-input ${addressError ? 'input-error' : ''}`}
+                        onChange={(e) => {
+                          if (addressError && e.target.value.trim().length >= 8) {
+                            setAddressError(null)
+                          }
+                        }}
                       />
+                      {addressError && (
+                        <p className="field-error-hint" role="alert">
+                          {addressError}
+                        </p>
+                      )}
                     </div>
 
                     {/* Delivery Charge Selection: insideDhaka = 80, outsideDhaka = 130 */}
-                    <div className="form-field">
+                    <div className="form-field" id="delivery-area-field">
                       <div className="delivery-label-row">
                         <label className="delivery-section-label">
                           ডেলিভারি এলাকা নির্বাচন করুন <span className="req">*</span>
@@ -1144,7 +1216,7 @@ export default function Home() {
                           </span>
                         )}
                       </div>
-                      <div className="delivery-options-grid">
+                      <div className={`delivery-options-grid ${areaError ? 'area-error' : ''}`}>
                         <label
                           className={`delivery-option-box ${area === 'insideDhaka' ? 'selected' : ''}`}
                         >
@@ -1152,7 +1224,10 @@ export default function Home() {
                             type="radio"
                             name="area_select"
                             checked={area === 'insideDhaka'}
-                            onChange={() => setArea('insideDhaka')}
+                            onChange={() => {
+                              setArea('insideDhaka')
+                              setAreaError(null)
+                            }}
                           />
                           <div className="delivery-text">
                             <strong>ঢাকার ভেতরে</strong>
@@ -1171,7 +1246,10 @@ export default function Home() {
                             type="radio"
                             name="area_select"
                             checked={area === 'outsideDhaka'}
-                            onChange={() => setArea('outsideDhaka')}
+                            onChange={() => {
+                              setArea('outsideDhaka')
+                              setAreaError(null)
+                            }}
                           />
                           <div className="delivery-text">
                             <strong>ঢাকার বাইরে</strong>
@@ -1183,6 +1261,11 @@ export default function Home() {
                           </div>
                         </label>
                       </div>
+                      {areaError && (
+                        <p className="field-error-hint" role="alert">
+                          {areaError}
+                        </p>
+                      )}
                     </div>
 
                     <div className="cod-banner-box">
@@ -1337,6 +1420,10 @@ export default function Home() {
                           <strong style={{ color: '#16a34a', fontWeight: 800 }}>
                             ফ্রি ডেলিভারি (০ টাকা)
                           </strong>
+                        ) : !area ? (
+                          <span style={{ color: '#64748b', fontSize: '13px', fontWeight: 600 }}>
+                            এলাকা নির্বাচন করুন
+                          </span>
                         ) : (
                           <strong>{formatTaka(delivery)}</strong>
                         )}
@@ -1476,10 +1563,17 @@ export default function Home() {
           <button
             type="button"
             className="mobile-bar-btn"
-            onClick={scrollToCheckout}
+            disabled={submitting}
+            onClick={handleMobileStickyOrder}
           >
-            <span>অর্ডার করুন</span>
-            <ArrowRight size={16} />
+            {submitting ? (
+              <span>অর্ডার হচ্ছে...</span>
+            ) : (
+              <>
+                <span>অর্ডার করুন</span>
+                <ArrowRight size={16} />
+              </>
+            )}
           </button>
         </div>
       )}
