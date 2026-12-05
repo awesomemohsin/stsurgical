@@ -30,8 +30,6 @@ export const products: Product[] = [
       '/images/SITZ BATH/sitz bath (3).webp',
       '/images/SITZ BATH/sitz bath (4).webp',
       '/images/SITZ BATH/sitz bath (5).webp',
-      '/images/SITZ BATH/sitz bath (6).webp',
-      '/images/SITZ BATH/sitz bath (7).webp',
     ],
     description: 'উষ্ণ বাথ থেরাপিতে পাইলস, ফিশার ও প্রসবোত্তর ব্যথায় দ্রুত স্বস্তি।',
     features: [
@@ -129,12 +127,12 @@ export const products: Product[] = [
 ]
 
 export const SITZ_BATH_COLOR_IMAGES: Record<string, string> = {
-  সাদা: '/images/SITZ BATH/sitz bath (7).webp',
-  নীল: '/images/SITZ BATH/sitz bath (5).webp',
-  গোলাপী: '/images/SITZ BATH/sitz bath (6).webp',
-  'হোয়াইট (White)': '/images/SITZ BATH/sitz bath (7).webp',
-  'ব্লু (Blue)': '/images/SITZ BATH/sitz bath (5).webp',
-  'পিঙ্ক (Pink)': '/images/SITZ BATH/sitz bath (6).webp',
+  সাদা: '/images/SITZ BATH/sitz bath (4).webp',
+  নীল: '/images/SITZ BATH/sitz bath (2).webp',
+  গোলাপী: '/images/SITZ BATH/sitz bath (3).webp',
+  'হোয়াইট (White)': '/images/SITZ BATH/sitz bath (4).webp',
+  'ব্লু (Blue)': '/images/SITZ BATH/sitz bath (2).webp',
+  'পিঙ্ক (Pink)': '/images/SITZ BATH/sitz bath (3).webp',
 }
 
 export const FREE_DELIVERY_PRODUCT_IDS = ['sitz-bath-bowl', 'insole-full-silicone'] as const
