@@ -1020,6 +1020,20 @@ export default function Home() {
                       ))}
                     </ul>
 
+                    {/* Compact Free Delivery & COD Highlight */}
+                    <div className="grid-card-perks-bar">
+                      {hasFreeDelivery([{ productId: product.id }]) && (
+                        <span className="perk-badge perk-badge-free">
+                          <Truck size={12} />
+                          <span>ফ্রি হোম ডেলিভারি</span>
+                        </span>
+                      )}
+                      <span className="perk-badge perk-badge-cod">
+                        <ShieldCheck size={12} />
+                        <span>ক্যাশ অন ডেলিভারি</span>
+                      </span>
+                    </div>
+
                     {/* Pricing with Bengali numbers */}
                     <div className="grid-card-pricing">
                       {product.compareAt && (
