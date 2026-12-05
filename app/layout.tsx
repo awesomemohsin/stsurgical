@@ -23,7 +23,7 @@ export const viewport: Viewport = {
   themeColor: '#0758b8',
 }
 
-const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '1135891826152210'
+const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '1801661841131211'
 
 export default function RootLayout({
   children,
