@@ -160,7 +160,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, orderId: idempotencyKey }, { status: 201 })
     } catch {
       return NextResponse.json(
-        { error: 'অর্ডার জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা 01531958663 নম্বরে ফোন করুন।' },
+        { error: 'অর্ডার জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা 01353647131 নম্বরে ফোন করুন।' },
         { status: 502 },
       )
     }
@@ -170,7 +170,7 @@ export async function POST(request: Request) {
   const serviceAccountEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL
   const privateKey = process.env.GOOGLE_PRIVATE_KEY
   if (!sheetId || !serviceAccountEmail || !privateKey) {
-    return NextResponse.json({ error: 'অর্ডার সেবা এই মুহূর্তে প্রস্তুত নয়। অনুগ্রহ করে ফোনে অর্ডার করুন: 01531958663' }, { status: 503 })
+    return NextResponse.json({ error: 'অর্ডার সেবা এই মুহূর্তে প্রস্তুত নয়। অনুগ্রহ করে ফোনে অর্ডার করুন: 01353647131' }, { status: 503 })
   }
 
   const sheetName = process.env.GOOGLE_SHEET_NAME || 'Orders'
@@ -211,6 +211,6 @@ export async function POST(request: Request) {
     if (!appendResponse.ok) throw new Error('SHEET_APPEND_FAILED')
     return NextResponse.json({ success: true, orderId: idempotencyKey }, { status: 201 })
   } catch {
-    return NextResponse.json({ error: 'অর্ডার জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা 01531958663 নম্বরে ফোন করুন।' }, { status: 502 })
+    return NextResponse.json({ error: 'অর্ডার জমা দেওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা 01353647131 নম্বরে ফোন করুন।' }, { status: 502 })
   }
 }
