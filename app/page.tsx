@@ -17,6 +17,7 @@ import {
   Plus,
   ShieldCheck,
   ShoppingCart,
+  Star,
   Truck,
   X,
   ZoomIn,
@@ -33,6 +34,31 @@ import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils'
 import recentOrders from '@/lib/recent-orders.json'
 
 type CartLine = { productId: string; quantity: number; variant: string }
+
+declare global {
+  interface Window {
+    fbq?: (
+      command: string,
+      eventName: string,
+      params?: Record<string, unknown>,
+      options?: Record<string, unknown>,
+    ) => void
+  }
+}
+
+function trackMetaPixel(
+  eventName: string,
+  params?: Record<string, unknown>,
+  options?: Record<string, unknown>,
+) {
+  if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+    if (options) {
+      window.fbq('track', eventName, params, options)
+    } else {
+      window.fbq('track', eventName, params)
+    }
+  }
+}
 
 function getVariantColorKey(variant: string): 'blue' | 'pink' | 'white' | 'default' {
   if (variant.includes('নীল') || variant.includes('Blue') || variant.includes('ব্লু')) return 'blue'
@@ -283,6 +309,13 @@ function ProductDetailsModal({
       setSelectedImage(initialImg)
       setIsZoomed(false)
       document.body.style.overflow = 'hidden'
+      trackMetaPixel('ViewContent', {
+        content_ids: [product.id],
+        content_name: product.name,
+        content_type: 'product',
+        value: Number(product.price),
+        currency: 'BDT',
+      })
     } else {
       document.body.style.overflow = 'unset'
       setIsZoomed(false)
@@ -457,12 +490,33 @@ function ProductDetailsModal({
                   </ul>
                 </div>
 
+                {/* 3-Step Usage Guide inside Details Modal for Sitz Bath Bowl */}
+                {product.id === 'sitz-bath-bowl' && (
+                  <div className="modal-usage-guide">
+                    <h4 className="modal-usage-heading">৩টি সহজ ধাপে ব্যবহারের নিয়ম:</h4>
+                    <div className="modal-usage-steps">
+                      <div className="usage-step-card">
+                        <span className="usage-step-num">১</span>
+                        <p>যেকোনো কমোডে সহজে বসিয়ে নিন</p>
+                      </div>
+                      <div className="usage-step-card">
+                        <span className="usage-step-num">২</span>
+                        <p>আরামদায়ক কুসুম গরম পানি ঢালুন</p>
+                      </div>
+                      <div className="usage-step-card">
+                        <span className="usage-step-num">৩</span>
+                        <p>১০–১৫ মিনিট বসে আরাম নিন</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Delivery Reassurance */}
                 <div className="modal-delivery-note">
                   <Truck size={17} />
                   <span>
                     {hasFreeDelivery([{ productId: product.id }])
-                      ? '🎉 এই পণ্যে সারা দেশে হোম ডেলিভারি সম্পূর্ণ ফ্রি! • ক্যাশ অন ডেলিভারি'
+                      ? '🎉 সারা দেশে ফ্রি হোম ডেলিভারি • ক্যাশ অন ডেলিভারি • ১০০% গোপনীয় প্যাকেজিং'
                       : 'ঢাকার ভেতরে ডেলিভারি ৮০ টাকা, ঢাকার বাইরে ১৩০ টাকা • ক্যাশ অন ডেলিভারি'}
                   </span>
                 </div>
@@ -621,12 +675,12 @@ function OrderSuccessModal({
           </div>
 
           <div className="success-actions-row">
-            <a href="tel:01531958663" className="success-call-btn">
+            <a href="tel:01353647131" className="success-call-btn">
               <PhoneCall size={16} />
-              <span>জরুরি কল: 01531958663</span>
+              <span>জরুরি কল: 01353647131</span>
             </a>
             <a
-              href={`https://wa.me/8801531958663?text=আমার%20অর্ডার%20নম্বর%20${order.orderId}।%20আমি%20অর্ডারটি%20নিশ্চিত%20করতে%20চাই`}
+              href={`https://wa.me/8801353647131?text=আমার%20অর্ডার%20নম্বর%20${order.orderId}।%20আমি%20অর্ডারটি%20নিশ্চিত%20করতে%20চাই`}
               target="_blank"
               rel="noreferrer"
               className="success-wa-btn"
@@ -649,8 +703,131 @@ function OrderSuccessModal({
   )
 }
 
+const CUSTOMER_REVIEWS = [
+  {
+    rating: 5,
+    text: '“আম্মুর জন্য Sitz Bath Bowl নিয়েছি। কমোডে একদম পারফেক্ট ফিট হয়েছে এবং প্যাকেজিং খুব গোপনীয় ছিল।”',
+    author: 'ফারহানা আক্তার • মিরপুর, ঢাকা',
+  },
+  {
+    rating: 5,
+    text: '“ফ্রি ডেলিভারিতে ১ দিনেই হাতে পেয়েছি। প্লাস্টিক কোয়ালিটি খুবই মজবুত, ব্যবহার করে অনেক আরাম পাচ্ছি।”',
+    author: 'মো: রাশেদুল ইসলাম • উত্তরা, ঢাকা',
+  },
+  {
+    rating: 4,
+    text: '“সিলিকন ইনসোলটা জুতায় দিয়ে হাঁটলে গোড়ালির ব্যথা অনেক কমে গেছে। ডেলিভারি ১ দিন দেরি হলেও প্রোডাক্ট অরিজিনাল।”',
+    author: 'তানজিম আহমেদ • চট্টগ্রাম',
+  },
+  {
+    rating: 5,
+    text: '“ডেলিভারির পর ডাক্তার সিটজ বাথ নিতে বলেছিলেন। এটি ব্যবহার করা খুব সহজ, পানি উপচে পড়ে না।”',
+    author: 'সুমাইয়া ইসলাম • ধানমন্ডি, ঢাকা',
+  },
+  {
+    rating: 5,
+    text: '“অফিসে দীর্ঘক্ষণ বসে থাকতে হয়, রিং কুশনটা নেওয়ার পর কোমরের ব্যথা অনেকটা কমেছে।”',
+    author: 'মো: শরিফুল আলম • রাজশাহী',
+  },
+  {
+    rating: 4,
+    text: '“হিল কুশন প্যাডটা খুবই নরম। প্রথম দিন একটু অভ্যস্ত হতে সময় লেগেছে, এখন গোড়ালির ব্যথায় দারুণ কাজ করছে।”',
+    author: 'নুসরাত জাহান • বসুন্ধরা, ঢাকা',
+  },
+  {
+    rating: 5,
+    text: '“আগে অগ্রিম টাকা দিতে হয়নি, পণ্য হাতে পেয়ে চেক করে টাকা দিয়েছি। সার্ভিস খুবই ভালো লেগেছে।”',
+    author: 'ইমরান হোসেন • সিলেট',
+  },
+  {
+    rating: 5,
+    text: '“সিটজ বাথের গোলাপী কালারটা অর্ডার করেছিলাম, ঠিক ছবির মতোই সুন্দর ও মজবুত বোল পেয়েছি।”',
+    author: 'তাসনিম তাবাসসুম • কুমিল্লা',
+  },
+  {
+    rating: 5,
+    text: '“বাবার পায়ের জন্য ফুল সিলিকন ইনসোল নিয়েছিলাম, উনি এখন অনেক আরামে হাঁটতে পারেন।”',
+    author: 'মো: মাসুদ রানা • খুলনা',
+  },
+]
+
+const AVERAGE_REVIEW_RATING = (
+  CUSTOMER_REVIEWS.reduce((sum, r) => sum + r.rating, 0) / CUSTOMER_REVIEWS.length
+).toFixed(1)
+
+function CustomerReviewsStrip() {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const pausedRef = useRef(false)
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const el = trackRef.current
+      if (!el || pausedRef.current) return
+      const firstCard = el.firstElementChild as HTMLElement | null
+      const step = firstCard ? firstCard.offsetWidth + 10 : 270
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8
+      if (atEnd) {
+        el.scrollTo({ left: 0, behavior: 'smooth' })
+      } else {
+        el.scrollBy({ left: step, behavior: 'smooth' })
+      }
+    }, 2000)
+
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <section className="reviews-strip-section" aria-label="কাস্টমার রিভিউ">
+      <div className="page-container">
+        <div className="reviews-strip-header">
+          <span className="reviews-rating-pill">
+            <Star size={13} fill="#f59e0b" color="#f59e0b" /> {toBengaliNumber(AVERAGE_REVIEW_RATING)}/৫ • ভেরিফায়েড কাস্টমার রিভিউ ({toBengaliNumber(CUSTOMER_REVIEWS.length)}+)
+          </span>
+        </div>
+        <div
+          ref={trackRef}
+          className="reviews-grid"
+          onMouseEnter={() => {
+            pausedRef.current = true
+          }}
+          onMouseLeave={() => {
+            pausedRef.current = false
+          }}
+          onTouchStart={() => {
+            pausedRef.current = true
+          }}
+          onTouchEnd={() => {
+            setTimeout(() => {
+              pausedRef.current = false
+            }, 3000)
+          }}
+        >
+          {CUSTOMER_REVIEWS.map((rev, idx) => (
+            <div key={idx} className="review-card">
+              <div className="review-stars">
+                {[...Array(5)].map((_, i) => (
+                  <Star
+                    key={i}
+                    size={12}
+                    fill={i < rev.rating ? '#f59e0b' : 'none'}
+                    color={i < rev.rating ? '#f59e0b' : '#cbd5e1'}
+                  />
+                ))}
+              </div>
+              <p className="review-text">{rev.text}</p>
+              <span className="review-author">{rev.author}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function Home() {
   const orderFormRef = useRef<HTMLFormElement>(null)
+  const capturedPhonesRef = useRef<Set<string>>(new Set())
+  const incompleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [activeModalProduct, setActiveModalProduct] = useState<Product | null>(null)
   const [completedOrder, setCompletedOrder] = useState<CompletedOrder | null>(null)
   const [cart, setCart] = useState<CartLine[]>([
@@ -699,10 +876,48 @@ export default function Home() {
     }
   }
 
+  const scheduleIncompleteLeadCapture = (rawPhone: string) => {
+    if (incompleteTimerRef.current) {
+      clearTimeout(incompleteTimerRef.current)
+      incompleteTimerRef.current = null
+    }
+    const trimmed = rawPhone.trim()
+    if (!isValidBdPhone(trimmed)) return
+    const normalized = normalizeBdPhone(trimmed)
+    if (capturedPhonesRef.current.has(normalized)) return
+
+    incompleteTimerRef.current = setTimeout(() => {
+      if (capturedPhonesRef.current.has(normalized) || !orderFormRef.current) return
+      capturedPhonesRef.current.add(normalized)
+      const fd = new FormData(orderFormRef.current)
+      fetch('/api/orders/incomplete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: String(fd.get('name') || '').trim(),
+          phone: normalized,
+          address: String(fd.get('address') || '').trim(),
+          area,
+          items: cart,
+        }),
+      }).catch(() => {})
+    }, 3000)
+  }
+
   const selectSingleProduct = (productId: string, variant?: string) => {
     const prod = products.find((p) => p.id === productId)
     const chosenVariant = variant || prod?.variants?.[0] || 'স্ট্যান্ডার্ড'
     setCart([{ productId, quantity: 1, variant: chosenVariant }])
+    if (prod) {
+      trackMetaPixel('InitiateCheckout', {
+        content_ids: [prod.id],
+        content_name: prod.name,
+        content_type: 'product',
+        value: Number(prod.price),
+        currency: 'BDT',
+        num_items: 1,
+      })
+    }
     scrollToCheckout()
   }
 
@@ -799,6 +1014,12 @@ export default function Home() {
       return
     }
 
+    if (incompleteTimerRef.current) {
+      clearTimeout(incompleteTimerRef.current)
+      incompleteTimerRef.current = null
+    }
+    capturedPhonesRef.current.add(normalizeBdPhone(rawPhone))
+
     setSubmitting(true)
 
     const generatedId = `ST-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
@@ -841,6 +1062,25 @@ export default function Home() {
         throw new Error(result.error || 'অর্ডারটি গ্রহণ করা সম্ভব হয়নি। আবার চেষ্টা করুন।')
       }
       setOrderId(generatedId)
+      trackMetaPixel(
+        'Purchase',
+        {
+          content_ids: cart.map((line) => line.productId),
+          content_type: 'product',
+          contents: cart.map((line) => {
+            const prod = products.find((p) => p.id === line.productId)!
+            return {
+              id: prod.id,
+              quantity: line.quantity,
+              item_price: Number(prod.price),
+            }
+          }),
+          num_items: totalItemCount,
+          value: Number(total),
+          currency: 'BDT',
+        },
+        { eventID: generatedId },
+      )
       setCompletedOrder({
         orderId: generatedId,
         customerName: rawName,
@@ -892,12 +1132,12 @@ export default function Home() {
             </span>
           </div>
           <div className="banner-links">
-            <a href="tel:01531958663" className="banner-tel">
-              <PhoneCall size={13} /> 01531958663
+            <a href="tel:01353647131" className="banner-tel">
+              <PhoneCall size={13} /> 01353647131
             </a>
             <span className="banner-sep">•</span>
             <a
-              href="https://wa.me/8801531958663"
+              href="https://wa.me/8801353647131"
               target="_blank"
               rel="noreferrer"
               className="banner-wa"
@@ -925,9 +1165,9 @@ export default function Home() {
           </div>
 
           <div className="header-actions">
-            <a href="tel:01531958663" className="header-call-btn">
+            <a href="tel:01353647131" className="header-call-btn">
               <PhoneCall size={16} />
-              <span>01531958663</span>
+              <span>01353647131</span>
             </a>
             <button
               type="button"
@@ -1116,6 +1356,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Compact Verified Customer Reviews Strip */}
+      <CustomerReviewsStrip />
+
       {/* ORDER FORM: LEFT = CUSTOMER DETAILS, RIGHT = PRODUCTS & ORDER SUMMARY */}
       <section className="order-form-section" id="order-form">
         <div className="page-container">
@@ -1137,59 +1380,60 @@ export default function Home() {
                   </div>
 
                   <div className="form-fields-stack">
-                    <div className="form-field">
-                      <label htmlFor="name">
-                        আপনার সম্পূর্ণ নাম <span className="req">*</span>
-                      </label>
-                      <input
-                        id="name"
-                        name="name"
-                        type="text"
-                        required
-                        minLength={2}
-                        placeholder="আপনার নাম লিখুন"
-                        autoComplete="name"
-                        className={`custom-input ${nameError ? 'input-error' : ''}`}
-                        onChange={(e) => {
-                          if (nameError && e.target.value.trim().length >= 2) {
-                            setNameError(null)
-                          }
-                        }}
-                      />
-                      {nameError && (
-                        <p className="field-error-hint" role="alert">
-                          {nameError}
-                        </p>
-                      )}
-                    </div>
+                    <div className="form-name-phone-row">
+                      <div className="form-field">
+                        <label htmlFor="name">
+                          আপনার সম্পূর্ণ নাম <span className="req">*</span>
+                        </label>
+                        <input
+                          id="name"
+                          name="name"
+                          type="text"
+                          required
+                          minLength={2}
+                          placeholder="আপনার নাম লিখুন"
+                          autoComplete="name"
+                          className={`custom-input ${nameError ? 'input-error' : ''}`}
+                          onChange={(e) => {
+                            if (nameError && e.target.value.trim().length >= 2) {
+                              setNameError(null)
+                            }
+                          }}
+                        />
+                        {nameError && (
+                          <p className="field-error-hint" role="alert">
+                            {nameError}
+                          </p>
+                        )}
+                      </div>
 
-                    <div className="form-field">
-                      <label htmlFor="phone">
-                        মোবাইল নম্বর <span className="req">*</span>
-                      </label>
-                      <input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        required
-                        inputMode="tel"
-                        placeholder="যেমন: 01XXXXXXXXX অথবা +8801XXXXXXXXX"
-                        autoComplete="tel"
-                        className={`custom-input ${phoneError ? 'input-error' : ''}`}
-                        onChange={(e) => {
-                          if (phoneError) {
+                      <div className="form-field">
+                        <label htmlFor="phone">
+                          মোবাইল নম্বর <span className="req">*</span>
+                        </label>
+                        <input
+                          id="phone"
+                          name="phone"
+                          type="tel"
+                          required
+                          inputMode="tel"
+                          placeholder="01XXXXXXXXX"
+                          autoComplete="tel"
+                          className={`custom-input ${phoneError ? 'input-error' : ''}`}
+                          onChange={(e) => {
                             const val = e.target.value.trim()
-                            if (isValidBdPhone(val)) {
+                            if (phoneError && isValidBdPhone(val)) {
                               setPhoneError(null)
                             }
-                          }
-                        }}
-                      />
-                      {phoneError && (
-                        <p className="field-error-hint" role="alert">
-                          {phoneError}
-                        </p>
-                      )}
+                            scheduleIncompleteLeadCapture(val)
+                          }}
+                        />
+                        {phoneError && (
+                          <p className="field-error-hint" role="alert">
+                            {phoneError}
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     <div className="form-field">
@@ -1287,6 +1531,9 @@ export default function Home() {
                       <div>
                         <strong>ক্যাশ অন ডেলিভারি (Cash on Delivery)</strong>
                         <p>পণ্য হাতে পেয়ে চেক করে মূল্য পরিশোধ করুন</p>
+                        <p className="discreet-pack-note">
+                          ১০০% গোপনীয় প্যাকেজিং (বাইরে থেকে পণ্যের নাম লেখা থাকবে না)
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -1485,7 +1732,11 @@ export default function Home() {
                       <span>অর্ডার প্রসেস হচ্ছে...</span>
                     ) : (
                       <>
-                        <span>অর্ডার কনফার্ম করতে এখানে ক্লিক করুন</span>
+                        <span>
+                          {total > 0
+                            ? `অর্ডার কনফার্ম করুন — ${formatTaka(total)}`
+                            : 'অর্ডার কনফার্ম করতে এখানে ক্লিক করুন'}
+                        </span>
                         <ArrowRight size={20} />
                       </>
                     )}
@@ -1498,12 +1749,12 @@ export default function Home() {
             <div className="direct-assistance-footer">
               <p className="assistance-txt">সরাসরি ফোনে বা WhatsApp-এ কথা বলে অর্ডার করতে চান?</p>
               <div className="assistance-btns">
-                <a href="tel:01531958663" className="assist-call-btn">
+                <a href="tel:01353647131" className="assist-call-btn">
                   <PhoneCall size={15} />
-                  <span>কল: 01531958663</span>
+                  <span>কল: 01353647131</span>
                 </a>
                 <a
-                  href="https://wa.me/8801531958663?text=আমি%20ST%20Surgical%20থেকে%20পণ্য%20অর্ডার%20করতে%20চাই"
+                  href="https://wa.me/8801353647131?text=আমি%20ST%20Surgical%20থেকে%20পণ্য%20অর্ডার%20করতে%20চাই"
                   target="_blank"
                   rel="noreferrer"
                   className="assist-wa-btn"
@@ -1539,9 +1790,21 @@ export default function Home() {
           </div>
           <div className="footer-contact-box">
             <strong>জরুরি যোগাযোগ</strong>
-            <p>হটলাইন: 01531958663</p>
-            <p>WhatsApp: 01531958663</p>
-            <p>সারা বাংলাদেশে হোম ডেলিভারি</p>
+            <p className="footer-contact-inline">
+              <a href="tel:01353647131" className="footer-contact-link">
+                হটলাইন: 01353647131
+              </a>
+              <span className="footer-contact-sep"> • </span>
+              <a
+                href="https://wa.me/8801353647131?text=আমি%20ST%20Surgical%20থেকে%20পণ্য%20অর্ডার%20করতে%20চাই"
+                target="_blank"
+                rel="noreferrer"
+                className="footer-contact-link"
+              >
+                WhatsApp: 01353647131
+              </a>
+            </p>
+            <p className="footer-delivery-center">সারা বাংলাদেশে হোম ডেলিভারি</p>
           </div>
         </div>
         <div className="footer-bottom-bar">
