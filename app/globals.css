@@ -1212,6 +1212,137 @@
   flex-shrink: 0;
 }
 
+/* 3-Step Usage Guide inside Details Modal */
+.modal-usage-guide {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.modal-usage-heading {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0369a1;
+  margin: 0 0 8px;
+}
+
+.modal-usage-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.usage-step-card {
+  background: #ffffff;
+  border: 1px solid #e0f2fe;
+  border-radius: 8px;
+  padding: 8px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.usage-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #0758b8;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.usage-step-card p {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.3;
+}
+
+/* Discreet Packaging Note inside COD Box */
+.discreet-pack-note {
+  display: block;
+  margin-top: 3px !important;
+  color: #15803d !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.35;
+}
+
+/* Compact Customer Reviews Strip */
+.reviews-strip-section {
+  padding: 14px 0 4px;
+}
+
+.reviews-strip-header {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.reviews-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+
+.reviews-grid {
+  display: flex;
+  overflow-x: auto;
+  gap: 10px;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.review-card {
+  flex: 0 0 calc(33.333% - 7px);
+  min-width: 260px;
+  scroll-snap-align: start;
+  background: #ffffff;
+  border: 1px solid #e2edf8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 2px 6px rgba(7, 88, 184, 0.04);
+}
+
+.review-stars {
+  display: flex;
+  gap: 2px;
+}
+
+.review-text {
+  margin: 0;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.review-author {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0758b8;
+  margin-top: auto;
+}
+
 .modal-order-btn {
   display: flex;
   align-items: center;
@@ -1764,6 +1895,12 @@
   gap: 14px;
 }
 
+.form-name-phone-row {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .form-field label {
   display: block;
   font-size: 15px;
@@ -2175,24 +2312,33 @@
 .summary-item-line {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  font-size: 13.5px;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
   color: #334155;
 }
 
 .summary-item-title {
   display: flex;
-  align-items: center;
-  gap: 5px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 5px;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
 }
 
 .summary-item-title small {
   color: #64748b;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .summary-item-price {
   color: #0f172a;
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-align: right;
 }
 
 .summary-calc-row {
@@ -2371,16 +2517,16 @@
 .site-footer {
   background: #0a192f;
   color: #ffffff;
-  margin-top: 32px;
+  margin-top: 20px;
   border-top: 3px solid #0758b8;
 }
 
 .footer-content {
-  padding: 30px 0 24px;
+  padding: 20px 0 16px;
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
+  align-items: center;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -2407,9 +2553,31 @@
 }
 
 .footer-contact-box p {
-  font-size: 14px;
+  font-size: 13.5px;
   color: #cbd5e1;
   margin: 3px 0;
+}
+
+.footer-contact-inline {
+  white-space: nowrap;
+}
+
+.footer-contact-link {
+  color: #cbd5e1;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-contact-link:hover {
+  color: #38bdf8;
+  text-decoration: underline;
+}
+
+.footer-delivery-center {
+  text-align: center;
+  font-weight: 600;
+  color: #93c5fd !important;
+  margin-top: 4px !important;
 }
 
 .footer-bottom-bar {
@@ -2516,17 +2684,19 @@
 
   /* Live Order Ticker on Mobile */
   .navbar-live-ticker {
-    padding: 4px 0;
+    padding: 5px 0;
   }
 
   .ticker-inner {
+    align-items: center;
     gap: 6px;
-    font-size: 11.5px;
+    font-size: 11px;
   }
 
   .ticker-badge {
-    font-size: 10px;
-    padding: 1px 6px;
+    font-size: 9.5px;
+    padding: 2px 6px;
+    flex-shrink: 0;
   }
 
   .ticker-cta-link {
@@ -2534,15 +2704,19 @@
   }
 
   .ticker-message {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 11.5px;
-    gap: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    white-space: normal;
+    overflow: visible;
+    font-size: 11px;
+    line-height: 1.35;
+    row-gap: 1px;
+    column-gap: 4px;
   }
 
   .ticker-time, .ticker-loc {
-    font-size: 11px;
+    font-size: 10.5px;
   }
 
   /* Floating proof toast on Mobile */
@@ -2947,6 +3121,24 @@
     font-size: 12px;
   }
 
+  .form-name-phone-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: start;
+  }
+
+  .form-name-phone-row .form-field {
+    min-width: 0;
+  }
+
+  .form-name-phone-row label {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .form-field label, .delivery-section-label {
     font-size: 13.5px;
     margin-bottom: 4px;
@@ -3015,7 +3207,14 @@
   }
 
   .summary-item-line {
-    font-size: 12.5px;
+    font-size: 12px;
+    gap: 8px;
+  }
+
+  .summary-item-variant {
+    font-size: 11px;
+    margin-left: 0;
+    white-space: nowrap;
   }
 
   .summary-calc-row {
@@ -3142,5 +3341,68 @@
   .card-color-pill {
     padding: 2px 6px;
     font-size: 10.5px;
+  }
+
+  .reviews-strip-section {
+    padding: 10px 0 2px;
+  }
+
+  .reviews-grid {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 4px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .review-card {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+    padding: 9px 10px;
+  }
+
+  .modal-usage-steps {
+    gap: 5px;
+  }
+
+  .usage-step-card p {
+    font-size: 10.5px;
+  }
+
+  /* Centered Compact Footer on Mobile */
+  .footer-content {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 18px 0 14px;
+    gap: 12px;
+  }
+
+  .footer-brand-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  .footer-brand-box .logo-group {
+    justify-content: center;
+  }
+
+  .footer-tagline {
+    text-align: center;
+    margin-inline: auto;
+    font-size: 13px;
+  }
+
+  .footer-contact-box {
+    width: 100%;
+    text-align: center;
+  }
+
+  .footer-contact-inline {
+    font-size: 12.5px;
+    white-space: normal;
   }
 }
