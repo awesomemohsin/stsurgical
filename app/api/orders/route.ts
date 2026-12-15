@@ -1,6 +1,6 @@
 import { createSign } from 'node:crypto'
 import { NextResponse } from 'next/server'
-import { DELIVERY_CHARGES, hasFreeDelivery, products } from '@/lib/products'
+import { DELIVERY_CHARGES, getComboDiscount, hasFreeDelivery, products } from '@/lib/products'
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils'
 
 export const runtime = 'nodejs'
@@ -70,7 +70,9 @@ function getConfiguredOrder(body: unknown, idempotencyKey: string) {
     items.push({ product, variant, quantity })
   }
 
-  const subtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
+  const rawSubtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
+  const comboDiscount = getComboDiscount(items.map((line) => ({ productId: line.product.id, quantity: line.quantity })))
+  const subtotal = rawSubtotal - comboDiscount
   const isFreeDelivery = hasFreeDelivery(items.map((line) => ({ productId: line.product.id })))
   const deliveryCharge = isFreeDelivery
     ? 0
@@ -81,6 +83,7 @@ function getConfiguredOrder(body: unknown, idempotencyKey: string) {
     customer,
     items,
     subtotal,
+    comboDiscount,
     deliveryCharge,
     total: subtotal + deliveryCharge,
   }
@@ -117,7 +120,7 @@ export async function POST(request: Request) {
     hour12: true,
   }).format(now)
 
-  const orderDetails = order.items
+  const baseOrderDetails = order.items
     .map(({ product, variant, quantity }) => {
       const variantTag =
         variant && variant !== 'স্ট্যান্ডার্ড'
@@ -126,6 +129,11 @@ export async function POST(request: Request) {
       return `${product.shortName || product.name}${variantTag} (×${quantity})`
     })
     .join(', ')
+
+  const orderDetails =
+    order.comboDiscount > 0
+      ? `${baseOrderDetails} [Combo Discount: -৳${order.comboDiscount}]`
+      : baseOrderDetails
 
   const location = order.customer.area === 'insideDhaka' ? 'Inside Dhaka' : 'Outside Dhaka'
 

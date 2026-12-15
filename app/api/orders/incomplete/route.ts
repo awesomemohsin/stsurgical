@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { DELIVERY_CHARGES, hasFreeDelivery, products } from '@/lib/products'
+import { DELIVERY_CHARGES, getComboDiscount, hasFreeDelivery, products } from '@/lib/products'
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils'
 
 export const runtime = 'nodejs'
@@ -54,7 +54,9 @@ export async function POST(request: Request) {
     })
     .filter((v): v is NonNullable<typeof v> => v !== null)
 
-  const subtotal = validItems.reduce((sum, l) => sum + l.product.price * l.quantity, 0)
+  const rawSubtotal = validItems.reduce((sum, l) => sum + l.product.price * l.quantity, 0)
+  const comboDiscount = getComboDiscount(validItems.map((l) => ({ productId: l.product.id, quantity: l.quantity })))
+  const subtotal = rawSubtotal - comboDiscount
   const isFree = hasFreeDelivery(validItems.map((l) => ({ productId: l.product.id })))
   const deliveryCharge =
     subtotal > 0 && !isFree
