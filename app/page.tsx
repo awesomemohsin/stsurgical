@@ -25,9 +25,11 @@ import {
 import {
   DELIVERY_CHARGES,
   formatTaka,
+  getComboDiscount,
   hasFreeDelivery,
   products,
   SITZ_BATH_COLOR_IMAGES,
+  SITZ_RING_COMBO,
   toBengaliNumber,
 } from '@/lib/products'
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils'
@@ -846,7 +848,7 @@ export default function Home() {
   const [areaError, setAreaError] = useState<string | null>(null)
   const [orderId, setOrderId] = useState('')
 
-  const subtotal = useMemo(
+  const rawSubtotal = useMemo(
     () =>
       cart.reduce((sum, line) => {
         const p = products.find((item) => item.id === line.productId)
@@ -855,6 +857,8 @@ export default function Home() {
     [cart],
   )
 
+  const comboDiscount = useMemo(() => getComboDiscount(cart), [cart])
+  const subtotal = Math.max(0, rawSubtotal - comboDiscount)
   const isFreeDelivery = useMemo(() => hasFreeDelivery(cart), [cart])
   const delivery = subtotal > 0 ? (isFreeDelivery ? 0 : area ? DELIVERY_CHARGES[area] : 0) : 0
   const total = subtotal + delivery
@@ -918,6 +922,31 @@ export default function Home() {
         num_items: 1,
       })
     }
+    scrollToCheckout()
+  }
+
+  const selectComboOffer = () => {
+    const sitzProd = products.find((p) => p.id === 'sitz-bath-bowl')
+    setCart([
+      {
+        productId: 'sitz-bath-bowl',
+        quantity: 1,
+        variant: sitzProd?.variants?.[0] || 'সাদা',
+      },
+      {
+        productId: 'ring-cushion',
+        quantity: 1,
+        variant: 'স্ট্যান্ডার্ড',
+      },
+    ])
+    trackMetaPixel('InitiateCheckout', {
+      content_ids: ['sitz-bath-bowl', 'ring-cushion'],
+      content_name: 'Sitz Bath + Ring Cushion Combo',
+      content_type: 'product',
+      value: SITZ_RING_COMBO.comboPrice,
+      currency: 'BDT',
+      num_items: 2,
+    })
     scrollToCheckout()
   }
 
@@ -1324,6 +1353,61 @@ export default function Home() {
               )
             })}
           </div>
+
+          {/* Compact Special Combo Offer Banner (Sitz Bath + Ring Cushion) */}
+          <div className="combo-offer-banner">
+            <div className="combo-offer-media">
+              <div className="combo-thumb">
+                <Image
+                  src="/images/SITZ BATH/sitz bath (1).webp"
+                  alt="Sitz Bath Bowl"
+                  fill
+                  sizes="68px"
+                  className="object-contain"
+                />
+              </div>
+              <span className="combo-plus-badge">+</span>
+              <div className="combo-thumb">
+                <Image
+                  src="/images/Ring Cousion/ring cousion (1).webp"
+                  alt="Ring Cushion"
+                  fill
+                  sizes="68px"
+                  className="object-contain"
+                />
+              </div>
+            </div>
+
+            <div className="combo-offer-info">
+              <div className="combo-badge-row">
+                <span className="combo-hot-tag">স্পেশাল কম্বো অফার</span>
+                <span className="combo-free-tag">
+                  <Truck size={11} /> ফ্রি ডেলিভারি
+                </span>
+              </div>
+              <h3 className="combo-offer-title">
+                Sitz Bath Bowl + Ring Cushion কম্বো
+              </h3>
+              <p className="combo-offer-sub">
+                পাইলস, ফিশার ও প্রসবোত্তর ব্যথায় সম্পূর্ণ সমাধান — একসাথে নিলেই {formatTaka(SITZ_RING_COMBO.discountPerSet)} ছাড়!
+              </p>
+            </div>
+
+            <div className="combo-offer-cta">
+              <div className="combo-price-box">
+                <del className="combo-old-price">{formatTaka(SITZ_RING_COMBO.regularPrice)}</del>
+                <strong className="combo-new-price">{formatTaka(SITZ_RING_COMBO.comboPrice)}</strong>
+              </div>
+              <button
+                type="button"
+                className="combo-order-btn"
+                onClick={selectComboOffer}
+              >
+                <span>👉 কম্বো অর্ডার করুন</span>
+                <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1672,8 +1756,15 @@ export default function Home() {
 
                       <div className="summary-calc-row">
                         <span>সাবটোটাল</span>
-                        <strong>{formatTaka(subtotal)}</strong>
+                        <strong>{formatTaka(rawSubtotal)}</strong>
                       </div>
+
+                      {comboDiscount > 0 && (
+                        <div className="summary-calc-row" style={{ color: '#15803d', fontWeight: 700 }}>
+                          <span>স্পেশাল কম্বো ছাড়</span>
+                          <strong>- {formatTaka(comboDiscount)}</strong>
+                        </div>
+                      )}
 
                       <div className="summary-calc-row">
                         <span>ডেলিভারি চার্জ</span>
