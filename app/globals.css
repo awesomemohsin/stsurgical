@@ -814,6 +814,152 @@
   border: 1px solid #bfdbfe;
 }
 
+/* Compact Special Combo Offer Banner */
+.combo-offer-banner {
+  margin-top: 16px;
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #ecfdf5 100%);
+  border: 2px solid #0758b8;
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0 6px 20px rgba(7, 88, 184, 0.1);
+}
+
+.combo-offer-media {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.combo-thumb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  background: #ffffff;
+  border: 1.5px solid #dbeafe;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.combo-plus-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0758b8;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.combo-offer-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.combo-badge-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.combo-hot-tag {
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.combo-free-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.combo-offer-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: #063b73;
+  line-height: 1.25;
+}
+
+.combo-offer-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: #334155;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.combo-offer-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.combo-price-box {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.combo-old-price {
+  font-size: 13.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.combo-new-price {
+  font-size: 22px;
+  font-weight: 900;
+  color: #0758b8;
+}
+
+.combo-order-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #0758b8;
+  color: #ffffff;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(7, 88, 184, 0.28);
+  transition: all 0.2s ease;
+}
+
+.combo-order-btn:hover {
+  background: #063b73;
+  transform: translateY(-1px);
+}
+
 .grid-card-pricing {
   margin-top: auto;
   padding-top: 8px;
@@ -3404,5 +3550,57 @@
   .footer-contact-inline {
     font-size: 12.5px;
     white-space: normal;
+  }
+
+  /* Compact Combo Banner on Mobile */
+  .combo-offer-banner {
+    margin-top: 12px;
+    padding: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    border-radius: 12px;
+  }
+
+  .combo-offer-media {
+    justify-content: center;
+  }
+
+  .combo-thumb {
+    width: 54px;
+    height: 54px;
+  }
+
+  .combo-offer-info {
+    text-align: center;
+  }
+
+  .combo-badge-row {
+    justify-content: center;
+  }
+
+  .combo-offer-title {
+    font-size: 15.5px;
+  }
+
+  .combo-offer-sub {
+    font-size: 12px;
+  }
+
+  .combo-offer-cta {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 8px;
+  }
+
+  .combo-new-price {
+    font-size: 18px;
+  }
+
+  .combo-order-btn {
+    padding: 8px 12px;
+    font-size: 12.5px;
   }
 }
