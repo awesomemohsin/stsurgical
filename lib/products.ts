@@ -48,7 +48,7 @@ export const products: Product[] = [
     id: 'tynor-heel-cushion',
     name: 'Tynor Heel Cushion Pad',
     shortName: 'Tynor Heel Cushion Pad (হিল কুশন)',
-    price: 699,
+    price: 799,
     compareAt: 1200,
     category: 'ফুট কেয়ার',
     image: '/images/Tynoor Hill Cousion Pad/Tynoor Hill Cousion Pad (1).webp',
@@ -76,7 +76,7 @@ export const products: Product[] = [
     id: 'ring-cushion',
     name: 'Ring Cushion',
     shortName: 'Ring Cushion (রিং কুশন)',
-    price: 499,
+    price: 599,
     compareAt: 950,
     category: 'সিটিং সাপোর্ট',
     image: '/images/Ring Cousion/ring cousion (1).webp',
@@ -136,6 +136,19 @@ export const SITZ_BATH_COLOR_IMAGES: Record<string, string> = {
 }
 
 export const FREE_DELIVERY_PRODUCT_IDS = ['sitz-bath-bowl', 'insole-full-silicone'] as const
+
+export const SITZ_RING_COMBO = {
+  productIds: ['sitz-bath-bowl', 'ring-cushion'] as const,
+  regularPrice: 999 + 599,
+  comboPrice: 1399,
+  discountPerSet: 199,
+} as const
+
+export function getComboDiscount(items: Array<{ productId: string; quantity: number }>): number {
+  const sitzQty = items.find((i) => i.productId === 'sitz-bath-bowl')?.quantity ?? 0
+  const ringQty = items.find((i) => i.productId === 'ring-cushion')?.quantity ?? 0
+  return Math.min(sitzQty, ringQty) * SITZ_RING_COMBO.discountPerSet
+}
 
 export function hasFreeDelivery(items: Array<{ productId: string }>): boolean {
   return items.some((item) =>
